@@ -1,0 +1,3383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Solar Clash v10.0 — Cosmic Collectible Card Game</title>
+<style>
+:root {
+  --bg-deep: #040612;
+  --bg-panel: rgba(12, 17, 38, 0.88);
+  --bg-panel-solid: #0c1126;
+  --border-glow: rgba(56, 189, 248, 0.36);
+  --text-main: #f1f5f9;
+  --text-muted: #94a3b8;
+  --accent-primary: #38bdf8;
+  --accent-gold: #fbbf24;
+  --accent-purple: #a855f7;
+  --accent-pink: #ec4899;
+  --accent-green: #10b981;
+  --accent-red: #ef4444;
+
+  --rarity-common: #94a3b8;
+  --rarity-uncommon: #22c55e;
+  --rarity-rare: #3b82f6;
+  --rarity-epic: #a855f7;
+  --rarity-legendary: #f59e0b;
+  --rarity-mythic: #ec4899;
+
+  --atk-color: #fbbf24;
+  --card-w: 152px;
+  --card-h: 224px;
+  --font-main: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-deep);
+  color: var(--text-main);
+  font-family: var(--font-main);
+  line-height: 1.4;
+}
+
+/* TV & Controller Focus Highlight */
+:focus-visible, .tv-focus {
+  outline: 3px solid var(--accent-gold) !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 22px rgba(251, 191, 36, 0.75) !important;
+}
+
+/* Background & FX Canvases */
+#bg-canvas, #fx-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+#fx-canvas { z-index: 90; }
+
+/* Persistent Top-Right Help Button */
+#global-help-btn {
+  position: fixed;
+  top: 10px;
+  right: 12px;
+  z-index: 210;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: linear-gradient(135deg, #1e293b, #0f172a);
+  border: 1.5px solid var(--accent-primary);
+  border-radius: 999px;
+  color: #fff;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.38);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+#global-help-btn:hover {
+  transform: translateY(-2px) scale(1.04);
+  box-shadow: 0 0 26px rgba(56, 189, 248, 0.7);
+}
+
+/* App Shell */
+#app {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.screen {
+  display: none;
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 14px;
+  animation: screenIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.screen.active { display: flex; }
+
+@keyframes screenIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.6); }
+::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.42); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.75); }
+
+/* Buttons & Form Controls */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 16px;
+  min-height: 40px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(30, 41, 59, 0.88);
+  color: var(--text-main);
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+.btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--accent-primary);
+  box-shadow: 0 5px 18px rgba(56, 189, 248, 0.28);
+}
+.btn:active:not(:disabled) { transform: scale(0.97); }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-sm { padding: 6px 11px; min-height: 32px; font-size: 12px; border-radius: 8px; }
+.btn-primary { background: linear-gradient(135deg, #0284c7, #6366f1); border-color: rgba(125, 211, 252, 0.5); }
+.btn-gold { background: linear-gradient(135deg, #d97706, #f59e0b); border-color: #fde68a; color: #111827; font-weight: 800; }
+.btn-danger { background: linear-gradient(135deg, #b91c1c, #ef4444); border-color: rgba(252, 165, 165, 0.45); }
+.btn-success { background: linear-gradient(135deg, #059669, #10b981); border-color: rgba(110, 231, 183, 0.45); }
+.btn-purple { background: linear-gradient(135deg, #7e22ce, #ec4899); border-color: rgba(240, 171, 252, 0.45); }
+
+input[type="text"], input[type="search"], select {
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  border-radius: 8px;
+  padding: 8px 12px;
+  color: #fff;
+  font-size: 13.5px;
+  outline: none;
+}
+input:focus, select:focus { border-color: var(--accent-primary); }
+
+/* Main Menu */
+#screen-menu {
+  align-items: center;
+  justify-content: flex-start;
+  text-align: center;
+  padding: 20px 14px;
+}
+.menu-container {
+  max-width: 1020px;
+  width: 100%;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+.game-logo h1 {
+  font-size: clamp(2.3rem, 5.8vw, 4.4rem);
+  font-weight: 900;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  background: linear-gradient(90deg, #fbbf24, #38bdf8, #c084fc, #ec4899, #fbbf24);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmerText 6s linear infinite;
+  filter: drop-shadow(0 0 24px rgba(56, 189, 248, 0.45));
+}
+@keyframes shimmerText { to { background-position: 220% center; } }
+.game-logo p {
+  color: var(--text-muted);
+  font-size: 13px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+}
+
+.player-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  justify-content: center;
+  background: var(--bg-panel);
+  border: 1.5px solid var(--border-glow);
+  border-radius: 16px;
+  padding: 10px 18px;
+  backdrop-filter: blur(12px);
+  width: 100%;
+  max-width: 880px;
+}
+.avatar-badge {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  background: linear-gradient(135deg, #1e293b, #312e81);
+  border: 2px solid var(--accent-gold);
+  flex-shrink: 0;
+}
+.stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(15, 23, 42, 0.82);
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.menu-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 12px;
+  width: 100%;
+  max-width: 880px;
+}
+.menu-btn {
+  padding: 16px 14px;
+  font-size: 15px;
+  border-radius: 14px;
+  background: linear-gradient(160deg, rgba(30, 41, 59, 0.92), rgba(15, 23, 42, 0.96));
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  color: #fff;
+  transition: all 0.2s ease;
+}
+.menu-btn:hover {
+  transform: translateY(-4px);
+  border-color: var(--accent-primary);
+  box-shadow: 0 10px 28px rgba(56, 189, 248, 0.28);
+}
+.menu-btn .icon { font-size: 24px; }
+.menu-btn .sub { font-size: 11.5px; color: var(--text-muted); font-weight: 400; }
+
+.play-modes-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.menu-btn.hero-play {
+  flex-direction: row;
+  justify-content: center;
+  text-align: left;
+  padding: 18px;
+  background: linear-gradient(135deg, #0284c7, #6366f1);
+  border-color: rgba(186, 230, 253, 0.45);
+}
+.menu-btn.hero-campaign {
+  flex-direction: row;
+  justify-content: center;
+  text-align: left;
+  padding: 18px;
+  background: linear-gradient(135deg, #7c3aed, #db2777);
+  border-color: rgba(244, 114, 182, 0.45);
+}
+.menu-btn.hero-ranked {
+  flex-direction: row;
+  justify-content: center;
+  text-align: left;
+  padding: 18px;
+  background: linear-gradient(135deg, #d97706, #b45309);
+  border-color: rgba(253, 230, 138, 0.5);
+}
+.menu-btn.hero-play .sub, .menu-btn.hero-campaign .sub, .menu-btn.hero-ranked .sub {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+/* Screen Header */
+.screen-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 14px;
+  padding-right: 105px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-glow);
+  border-radius: 14px;
+  margin-bottom: 12px;
+  backdrop-filter: blur(8px);
+}
+.screen-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.panel-box {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-glow);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  backdrop-filter: blur(8px);
+}
+
+/* Card Component */
+.card {
+  position: relative;
+  width: var(--card-w);
+  min-width: var(--card-w);
+  height: var(--card-h);
+  border-radius: 12px;
+  background: linear-gradient(170deg, #172044 0%, #0b1024 100%);
+  border: 2px solid var(--rarity-common);
+  display: flex;
+  flex-direction: column;
+  padding: 7px;
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.card:hover {
+  transform: translateY(-5px) scale(1.03);
+  z-index: 5;
+}
+.card.compact {
+  width: 132px;
+  min-width: 132px;
+  height: 188px;
+  padding: 5px;
+}
+.card.unowned { filter: grayscale(0.88) brightness(0.58); opacity: 0.72; }
+.card.rarity-Common { border-color: var(--rarity-common); box-shadow: 0 2px 10px rgba(148, 163, 184, 0.2); }
+.card.rarity-Uncommon { border-color: var(--rarity-uncommon); box-shadow: 0 2px 12px rgba(34, 197, 94, 0.3); }
+.card.rarity-Rare { border-color: var(--rarity-rare); box-shadow: 0 3px 16px rgba(59, 130, 246, 0.42); }
+.card.rarity-Epic { border-color: var(--rarity-epic); box-shadow: 0 4px 18px rgba(168, 85, 247, 0.55); }
+.card.rarity-Legendary { border-color: var(--rarity-legendary); box-shadow: 0 4px 22px rgba(245, 158, 11, 0.65); }
+.card.rarity-Mythic {
+  border-color: var(--rarity-mythic);
+  box-shadow: 0 0 26px rgba(236, 72, 153, 0.8), inset 0 0 14px rgba(236, 72, 153, 0.28);
+  animation: mythicPulse 2.4s ease-in-out infinite;
+}
+@keyframes mythicPulse {
+  0%, 100% { box-shadow: 0 0 22px rgba(236, 72, 153, 0.78); }
+  50% { box-shadow: 0 0 36px rgba(251, 191, 36, 0.92); }
+}
+.card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(125deg, transparent 35%, rgba(255, 255, 255, 0.14) 50%, transparent 65%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+.card.rarity-Epic::after, .card.rarity-Legendary::after, .card.rarity-Mythic::after {
+  animation: foilSweep 4.2s infinite;
+}
+@keyframes foilSweep { 0% { transform: translateX(-120%); } 30%, 100% { transform: translateX(120%); } }
+
+.card-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; margin-bottom: 4px; }
+.card-hp-pill {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.22);
+  border: 1px solid #34d399;
+  color: #6ee7b7;
+  font-weight: 800;
+  font-size: 10px;
+  flex-shrink: 0;
+}
+.card-name { font-size: 11px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+.card-art {
+  width: 100%;
+  height: 72px;
+  border-radius: 8px;
+  background: #070b1a;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.card.compact .card-art { height: 56px; }
+.card-art svg { width: 100%; height: 100%; display: block; }
+.card-meta { display: flex; justify-content: space-between; align-items: center; font-size: 8.8px; font-weight: 700; text-transform: uppercase; margin: 4px 0 3px; color: var(--text-muted); }
+.card-rarity-tag { padding: 1px 5px; border-radius: 4px; font-size: 8px; color: #fff; }
+.card-desc { font-size: 9.2px; color: #cbd5e1; line-height: 1.24; flex: 1; overflow: hidden; }
+.card-stats { display: flex; justify-content: space-between; align-items: center; margin-top: 3px; padding-top: 3px; border-top: 1px solid rgba(255, 255, 255, 0.1); font-size: 10px; font-weight: 800; }
+.card-count-badge {
+  position: absolute; bottom: 24px; right: 6px;
+  background: rgba(15, 23, 42, 0.94); border: 1px solid var(--accent-primary);
+  color: #fff; font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 999px;
+}
+.card-fav-btn {
+  position: absolute; top: 28px; left: 10px; z-index: 4;
+  background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 50%; width: 22px; height: 22px; font-size: 11px;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+
+/* Deck Builder & Analytics */
+.deck-layout {
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  gap: 14px;
+  flex: 1;
+  min-height: 0;
+}
+.filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--card-w), 1fr));
+  gap: 12px;
+  overflow-y: auto;
+  padding: 4px;
+  flex: 1;
+  align-content: start;
+}
+.deck-dropzone {
+  flex: 1;
+  overflow-y: auto;
+  border: 2px dashed rgba(56, 189, 248, 0.35);
+  border-radius: 10px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.deck-dropzone.drag-over { background: rgba(56, 189, 248, 0.14); border-color: var(--accent-primary); }
+.deck-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 10px; background: rgba(15, 23, 42, 0.85);
+  border-left: 4px solid var(--rarity-common); border-radius: 8px; font-size: 12px; cursor: pointer;
+}
+.deck-analytics {
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  padding: 8px;
+  margin-bottom: 8px;
+  font-size: 11px;
+}
+.curve-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 44px;
+  margin-top: 6px;
+}
+.curve-bar-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  height: 100%;
+  justify-content: flex-end;
+}
+.curve-bar-fill {
+  width: 100%;
+  background: linear-gradient(180deg, var(--accent-primary), #6366f1);
+  border-radius: 3px 3px 0 0;
+  min-height: 2px;
+}
+.deck-warning {
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  color: #fde68a;
+  padding: 5px 8px;
+  border-radius: 7px;
+  font-size: 11px;
+  margin-bottom: 6px;
+}
+
+/* =========================================================================
+   BATTLE ARENA (ACTIVE PLANET + 4 BENCH SLOTS + DYNAMIC THEMES)
+   ========================================================================= */
+#screen-battle { padding: 8px 10px; gap: 6px; overflow: hidden; }
+.battle-hud-top {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+  padding: 6px 10px; padding-right: 100px;
+  background: var(--bg-panel); border: 1px solid var(--border-glow); border-radius: 12px; z-index: 20;
+}
+.hud-btn-group { display: flex; flex-wrap: wrap; gap: 5px; }
+
+.battle-arena {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  position: relative;
+  border-radius: 16px;
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  overflow-y: auto;
+  overflow-x: hidden;
+  transition: background 0.5s ease;
+}
+
+/* 6 Dynamic Battlefield Themes */
+.theme-solar-system { background: radial-gradient(circle at 25% 30%, rgba(245, 158, 11, 0.25), rgba(30, 58, 138, 0.35), rgba(4, 6, 18, 0.88)); }
+.theme-black-hole { background: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.92), rgba(124, 58, 237, 0.28), #02040c); }
+.theme-nebula-storm { background: radial-gradient(circle at 30% 40%, rgba(168, 85, 247, 0.36), rgba(236, 72, 153, 0.22), rgba(5, 7, 20, 0.88)); }
+.theme-frozen-galaxy { background: radial-gradient(circle at 60% 30%, rgba(56, 189, 248, 0.28), rgba(14, 116, 144, 0.25), rgba(4, 10, 24, 0.9)); }
+.theme-alien-sector { background: radial-gradient(circle at 40% 50%, rgba(16, 185, 129, 0.24), rgba(49, 46, 129, 0.3), rgba(4, 6, 18, 0.88)); }
+.theme-quantum-rift { background: repeating-linear-gradient(0deg, rgba(56, 189, 248, 0.07) 0 1px, transparent 1px 32px), repeating-linear-gradient(90deg, rgba(168, 85, 247, 0.07) 0 1px, transparent 1px 32px), rgba(5, 8, 24, 0.88); }
+
+.side-zone { display: flex; flex-direction: column; gap: 5px; }
+.bench-row { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.bench-slot {
+  width: 132px; min-height: 70px; border-radius: 10px;
+  border: 1.5px dashed rgba(148, 163, 184, 0.28); background: rgba(15, 23, 42, 0.55);
+  padding: 5px 7px; display: flex; flex-direction: column; justify-content: center; align-items: center;
+  font-size: 11px; cursor: pointer; transition: all 0.18s ease; position: relative;
+}
+.bench-slot.occupied { border-style: solid; background: linear-gradient(160deg, #162044, #0a0f24); align-items: stretch; }
+.bench-slot.occupied:hover { transform: translateY(-2px); border-color: var(--accent-primary); }
+.bench-slot.highlight-target { border-color: var(--accent-gold) !important; box-shadow: 0 0 18px rgba(251, 191, 36, 0.6); animation: targetPulse 1s infinite; }
+
+.active-clash-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 10px;
+  align-items: center;
+}
+.active-planet-card {
+  background: linear-gradient(165deg, rgba(22, 32, 68, 0.94), rgba(9, 14, 34, 0.96));
+  border: 2px solid var(--accent-primary);
+  border-radius: 14px;
+  padding: 10px;
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+  min-height: 146px;
+  position: relative;
+  box-shadow: 0 6px 26px rgba(0, 0, 0, 0.55);
+}
+.active-planet-card.enemy-side { border-color: var(--accent-red); }
+.active-planet-art {
+  width: 112px; min-width: 112px; border-radius: 10px; background: #060a18;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px;
+}
+.active-planet-art svg { width: 100%; height: 76px; }
+.active-planet-info { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; min-width: 0; }
+
+.hp-bar-wrap { width: 100%; height: 15px; background: #1e293b; border-radius: 999px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.18); position: relative; }
+.hp-bar-fill { height: 100%; background: linear-gradient(90deg, #10b981, #34d399); transition: width 0.35s ease; }
+.hp-bar-fill.enemy { background: linear-gradient(90deg, #dc2626, #f97316); }
+.hp-bar-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; text-shadow: 0 1px 2px #000; }
+
+.attachment-strip { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 10px; }
+.energy-pill { display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px; border-radius: 999px; background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(255, 255, 255, 0.22); font-weight: 700; font-size: 10px; }
+.attack-btn-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.attack-move-btn {
+  flex: 1; min-width: 130px; padding: 6px 8px; border-radius: 9px;
+  background: rgba(30, 41, 59, 0.94); border: 1px solid rgba(251, 191, 36, 0.45);
+  color: #fff; cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: 2px; transition: all 0.16s ease;
+}
+.attack-move-btn:hover:not(:disabled) { background: rgba(217, 119, 6, 0.35); border-color: var(--accent-gold); transform: translateY(-1px); }
+.attack-move-btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: rgba(148, 163, 184, 0.2); }
+
+.vs-center-box { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 155px; }
+.phase-badge { background: rgba(15, 23, 42, 0.92); border: 1px solid var(--accent-gold); color: var(--accent-gold); padding: 4px 12px; border-radius: 999px; font-size: 11px; font-weight: 800; text-transform: uppercase; }
+.status-chip { font-size: 9.5px; font-weight: 700; padding: 1px 6px; border-radius: 4px; background: rgba(0,0,0,0.65); border: 1px solid rgba(255,255,255,0.22); }
+@keyframes targetPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+
+.hand-row {
+  display: flex; align-items: center; gap: 8px;
+  overflow-x: auto; scroll-snap-type: x proximity;
+  padding: 6px 8px; min-height: 196px;
+  background: rgba(5, 8, 22, 0.8); border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.hand-row .card { scroll-snap-align: start; }
+
+/* Evolution Cinematic Overlay */
+#evo-cinematic {
+  position: fixed;
+  inset: 0;
+  z-index: 280;
+  background: radial-gradient(circle at center, rgba(88, 28, 135, 0.9), rgba(2, 4, 14, 0.96));
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  text-align: center;
+}
+#evo-cinematic.active { display: flex; animation: fadeIn 0.25s ease; }
+.evo-spin-ring {
+  width: 180px; height: 180px; border-radius: 50%;
+  border: 4px solid var(--accent-gold);
+  box-shadow: 0 0 50px var(--accent-primary), inset 0 0 40px var(--accent-purple);
+  display: flex; align-items: center; justify-content: center;
+  animation: evoSpin 1.4s ease-in-out;
+}
+@keyframes evoSpin {
+  0% { transform: scale(0.4) rotate(0deg); opacity: 0.3; }
+  50% { transform: scale(1.2) rotate(360deg); opacity: 1; }
+  100% { transform: scale(1) rotate(720deg); opacity: 1; }
+}
+
+/* Pack Opening Shaking & Explosion */
+@keyframes packShake {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  20% { transform: translate(-6px, 2px) rotate(-3deg); }
+  40% { transform: translate(6px, -2px) rotate(3deg); }
+  60% { transform: translate(-5px, -2px) rotate(-2deg); }
+  80% { transform: translate(5px, 2px) rotate(2deg); }
+}
+.pack-shaking { animation: packShake 0.45s ease-in-out 2; }
+.flip-card.mythic-pull .flip-back {
+  box-shadow: 0 0 45px rgba(236, 72, 153, 0.95), 0 0 80px rgba(251, 191, 36, 0.8);
+  transform: rotateY(180deg) scale(1.06);
+}
+
+/* Floating Numbers & Shake */
+.float-num { position: fixed; z-index: 150; font-weight: 900; font-size: 22px; pointer-events: none; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9); animation: floatUp 1.05s ease-out forwards; }
+@keyframes floatUp { 0% { opacity: 1; transform: translate(-50%, 0) scale(0.8); } 25% { opacity: 1; transform: translate(-50%, -18px) scale(1.2); } 100% { opacity: 0; transform: translate(-50%, -62px) scale(0.95); } }
+.shake { animation: screenShake 0.32s cubic-bezier(.36,.07,.19,.97) both; }
+@keyframes screenShake { 10%, 90% { transform: translate3d(-3px, 1px, 0); } 20%, 80% { transform: translate3d(5px, -2px, 0); } 30%, 50%, 70% { transform: translate3d(-6px, 2px, 0); } 40%, 60% { transform: translate3d(6px, -1px, 0); } }
+
+/* Modals */
+.modal-backdrop { position: fixed; inset: 0; z-index: 250; background: rgba(2, 4, 14, 0.82); backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; padding: 14px; }
+.modal-backdrop.open { display: flex; }
+.modal-box { width: 100%; max-width: 820px; max-height: 90vh; background: #0d132b; border: 1.5px solid var(--accent-primary); border-radius: 18px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8); animation: screenIn 0.22s ease; }
+.modal-header { display: flex; align-items: center; justify-content: space-between; padding: 13px 18px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); background: rgba(15, 23, 42, 0.92); }
+.modal-body { padding: 16px 18px; overflow-y: auto; flex: 1; }
+
+.pack-stage { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; padding: 16px 8px; }
+.flip-card { width: var(--card-w); height: var(--card-h); perspective: 900px; cursor: pointer; }
+.flip-inner { position: relative; width: 100%; height: 100%; transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1); transform-style: preserve-3d; }
+.flip-card.flipped .flip-inner { transform: rotateY(180deg); }
+.flip-front, .flip-back { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 12px; }
+.flip-front { display: flex; flex-direction: column; align-items: center; justify-content: center; border: 2px solid var(--accent-gold); background: radial-gradient(circle at center, #1e1b4b, #090d1e); box-shadow: 0 0 24px rgba(251, 191, 36, 0.35); }
+.flip-back { transform: rotateY(180deg); }
+
+#toast-container { position: fixed; bottom: 18px; right: 18px; z-index: 300; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.toast { background: rgba(15, 23, 42, 0.96); border: 1px solid var(--accent-gold); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65); animation: screenIn 0.25s ease; }
+
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.tab-btn { padding: 7px 14px; border-radius: 8px; background: rgba(30, 41, 59, 0.72); border: 1px solid rgba(255, 255, 255, 0.14); color: var(--text-muted); cursor: pointer; font-weight: 600; font-size: 13px; }
+.tab-btn.active { background: var(--accent-primary); color: #061224; border-color: transparent; }
+
+.custom-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.custom-card { background: var(--bg-panel); border: 1px solid var(--border-glow); border-radius: 14px; padding: 13px; display: flex; flex-direction: column; gap: 8px; }
+
+/* Planet Skin / FX */
+.planet-fx-ringed .unit-art-ring { stroke: #fbbf24; stroke-width: 2.5; opacity: 0.95; }
+.planet-fx-pulse .active-planet-card { animation: unitOrbitPulse 2.5s infinite; }
+@keyframes unitOrbitPulse { 0%, 100% { box-shadow: 0 0 12px rgba(56, 189, 248, 0.35); } 50% { box-shadow: 0 0 26px rgba(168, 85, 247, 0.75); } }
+.planet-fx-hologram .active-planet-card { background: linear-gradient(180deg, rgba(6, 182, 212, 0.25), rgba(15, 23, 42, 0.94)) !important; }
+
+/* =========================================================================
+   DEDICATED RESPONSIVE LAYOUTS: MOBILE PORTRAIT, LANDSCAPE, TABLET, DESKTOP, TV
+   ========================================================================= */
+
+/* 1. MOBILE PORTRAIT (320px - 767px) */
+@media (max-width: 767px) {
+  :root { --card-w: 142px; --card-h: 204px; }
+  .screen { padding: 10px; }
+  .screen-header { padding-right: 92px; }
+  .deck-layout { grid-template-columns: 1fr; grid-template-rows: 1fr 270px; }
+  .active-clash-row { grid-template-columns: 1fr; gap: 8px; }
+  .bench-slot { width: 46%; min-height: 62px; }
+  .active-planet-art { width: 88px; min-width: 88px; }
+  .btn { min-height: 44px; font-size: 13.5px; }
+  .btn-sm { min-height: 36px; }
+  .battle-hud-top { padding-right: 88px; }
+}
+
+/* 2. MOBILE LANDSCAPE (short viewport height) */
+@media (max-height: 540px) and (orientation: landscape) {
+  .battle-hud-top { padding: 4px 8px; padding-right: 90px; }
+  .active-clash-row { grid-template-columns: 1fr auto 1fr; }
+  .active-planet-card { min-height: 112px; padding: 6px; }
+  .hand-row { min-height: 155px; }
+  .bench-slot { min-height: 52px; }
+}
+
+/* 3. TABLET (768px - 1199px) */
+@media (min-width: 768px) and (max-width: 1199px) {
+  :root { --card-w: 150px; --card-h: 218px; }
+  .deck-layout { grid-template-columns: 1fr 310px; }
+  .active-clash-row { grid-template-columns: 1fr auto 1fr; }
+}
+
+/* 4. DESKTOP (1200px - 1919px) */
+@media (min-width: 1200px) and (max-width: 1919px) {
+  :root { --card-w: 156px; --card-h: 228px; }
+  .deck-layout { grid-template-columns: 1fr 380px; }
+}
+
+/* 5. TV / 4K LARGE DISPLAY (1920px+) */
+@media (min-width: 1920px) {
+  :root { --card-w: 205px; --card-h: 296px; }
+  body { font-size: 18px; }
+  .btn { font-size: 17px; padding: 14px 24px; min-height: 52px; }
+  .btn-sm { font-size: 15px; padding: 9px 16px; min-height: 42px; }
+  .screen-title { font-size: 28px; }
+  .card-name { font-size: 15px; }
+  .card-art { height: 102px; }
+  .card-desc { font-size: 12.5px; }
+  .active-planet-card { min-height: 200px; padding: 16px; }
+  .active-planet-art { width: 156px; min-width: 156px; }
+  .bench-slot { width: 180px; min-height: 98px; font-size: 14px; }
+  .deck-layout { grid-template-columns: 1fr 480px; }
+  .hand-row { min-height: 265px; }
+}
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+<canvas id="fx-canvas"></canvas>
+
+<!-- Persistent Top-Right Help Button -->
+<button id="global-help-btn" title="Open Solar Clash Guide">
+  <span>❓</span><span>Help</span>
+</button>
+
+<!-- Evolution Cinematic Overlay -->
+<div id="evo-cinematic">
+  <div style="font-size:15px;letter-spacing:3px;color:var(--accent-gold);font-weight:800;">COSMIC EVOLUTION</div>
+  <div class="evo-spin-ring" id="evo-cinematic-art"></div>
+  <h2 id="evo-cinematic-title" style="font-size:28px;color:#fff;"></h2>
+  <p style="color:#bae6fd;font-size:14px;">Powering up attacks &amp; maximum HP...</p>
+</div>
+
+<div id="app">
+  <!-- MAIN MENU -->
+  <section id="screen-menu" class="screen active">
+    <div class="menu-container">
+      <div class="game-logo">
+        <h1>SOLAR CLASH</h1>
+        <p>Cosmic Collectible Card Game • v10.0</p>
+      </div>
+
+      <div class="player-banner" id="menu-player-banner"></div>
+
+      <div class="menu-grid">
+        <div class="play-modes-row">
+          <button class="menu-btn hero-play" id="btn-menu-play">
+            <span class="icon">⚔️</span>
+            <div>
+              <div>QUICK BATTLE</div>
+              <div class="sub">Active Planet + 4 Bench vs AI</div>
+            </div>
+          </button>
+          <button class="menu-btn hero-campaign" id="btn-menu-campaign">
+            <span class="icon">🗺️</span>
+            <div>
+              <div>CAMPAIGN (105)</div>
+              <div class="sub">6 Cosmic Boss Sectors</div>
+            </div>
+          </button>
+          <button class="menu-btn hero-ranked" id="btn-menu-ranked">
+            <span class="icon">🏆</span>
+            <div>
+              <div>RANKED SEASON</div>
+              <div class="sub" id="menu-rank-sub">Cadet • 0 Trophies</div>
+            </div>
+          </button>
+        </div>
+
+        <button class="menu-btn" id="btn-menu-deck">
+          <span class="icon">🃏</span>
+          <span>Deck Builder</span>
+          <span class="sub">Curve, Warnings &amp; 60 Cards</span>
+        </button>
+
+        <button class="menu-btn" id="btn-menu-collection">
+          <span class="icon">🌌</span>
+          <span>Collection &amp; Packs</span>
+          <span class="sub">220+ Cards &amp; Mythic Pulls</span>
+        </button>
+
+        <button class="menu-btn" id="btn-menu-missions">
+          <span class="icon">📋</span>
+          <span>Daily Missions</span>
+          <span class="sub">Rewards &amp; Stardust</span>
+        </button>
+
+        <button class="menu-btn" id="btn-menu-profile">
+          <span class="icon">🎖️</span>
+          <span>Profile &amp; Achievements</span>
+          <span class="sub">Level, Stats &amp; 260+ Feats</span>
+        </button>
+
+        <button class="menu-btn" id="btn-menu-custom">
+          <span class="icon">🎨</span>
+          <span>Customization</span>
+          <span class="sub">Arenas, Skins, Emotes &amp; Titles</span>
+        </button>
+
+        <button class="menu-btn" id="btn-menu-settings">
+          <span class="icon">⚙️</span>
+          <span>Settings</span>
+          <span class="sub">FPS, Battery Saver &amp; Audio</span>
+        </button>
+
+        <button class="menu-btn" id="btn-menu-help">
+          <span class="icon">📖</span>
+          <span>Help &amp; Guide</span>
+          <span class="sub">Rules, Evolution &amp; Energy</span>
+        </button>
+
+        <button class="menu-btn" id="btn-menu-credits">
+          <span class="icon">✨</span>
+          <span>Credits</span>
+          <span class="sub">Solar Clash v10.0</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- QUICK BATTLE SETUP -->
+  <section id="screen-setup" class="screen">
+    <div class="screen-header">
+      <div class="screen-title">⚔️ Battle Setup</div>
+      <button class="btn btn-sm" id="btn-setup-back">⬅ Back</button>
+    </div>
+    <div class="panel-box" style="max-width:860px;width:100%;margin:auto;gap:16px;padding:20px;">
+      <div>
+        <h3 style="margin-bottom:8px;color:var(--accent-primary);">1. Select AI Opponent Difficulty</h3>
+        <div class="tabs" id="difficulty-selector">
+          <button class="tab-btn active" data-diff="Easy">🌱 Easy</button>
+          <button class="tab-btn" data-diff="Medium">🪐 Medium</button>
+          <button class="tab-btn" data-diff="Hard">🌟 Hard</button>
+          <button class="tab-btn" data-diff="Expert">🕳️ Expert</button>
+        </div>
+        <p id="diff-desc" style="font-size:13px;color:var(--text-muted);"></p>
+      </div>
+      <div>
+        <h3 style="margin-bottom:8px;color:var(--accent-primary);">2. Select Active 60-Card Deck</h3>
+        <select id="setup-deck-select" style="width:100%;max-width:420px;"></select>
+        <p id="setup-deck-status" style="font-size:13px;margin-top:6px;"></p>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn btn-gold" id="btn-start-battle" style="font-size:16px;padding:12px 26px;">🚀 Launch Battle</button>
+        <button class="btn" id="btn-setup-custom">🎨 Customize Loadout</button>
+        <button class="btn" id="btn-setup-deck">🃏 Edit Deck</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- CAMPAIGN MODE (105 BATTLES, 6 BOSS CAPTAINS) -->
+  <section id="screen-campaign" class="screen">
+    <div class="screen-header">
+      <div class="screen-title">🗺️ Galactic Campaign (105 Stages)</div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <span class="stat-pill" id="camp-progress-pill">Stage 1 / 105</span>
+        <button class="btn btn-sm" id="btn-camp-back">⬅ Menu</button>
+      </div>
+    </div>
+    <div class="tabs" id="camp-sector-tabs"></div>
+    <div class="panel-box" style="flex:1;min-height:0;overflow-y:auto;">
+      <div id="camp-boss-banner" style="margin-bottom:12px;"></div>
+      <div id="camp-stages-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;"></div>
+    </div>
+  </section>
+
+  <!-- RANKED MODE SCREEN -->
+  <section id="screen-ranked" class="screen">
+    <div class="screen-header">
+      <div class="screen-title">🏆 Ranked Season 1: Solar Dawn</div>
+      <button class="btn btn-sm" id="btn-ranked-back">⬅ Menu</button>
+    </div>
+    <div class="panel-box" style="max-width:860px;width:100%;margin:auto;gap:16px;padding:22px;">
+      <div id="ranked-overview" style="text-align:center;"></div>
+      <div id="ranked-ladder" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;"></div>
+      <div style="text-align:center;">
+        <button class="btn btn-gold" id="btn-start-ranked" style="font-size:16px;padding:12px 30px;">⚔️ Play Ranked Match</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- DAILY MISSIONS SCREEN -->
+  <section id="screen-missions" class="screen">
+    <div class="screen-header">
+      <div class="screen-title">📋 Daily Missions</div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-sm btn-primary" id="btn-refresh-missions">🔄 Refresh Missions</button>
+        <button class="btn btn-sm" id="btn-missions-back">⬅ Menu</button>
+      </div>
+    </div>
+    <div id="missions-list" class="custom-grid" style="max-width:900px;width:100%;margin:0 auto;"></div>
+  </section>
+
+  <!-- PROFILE & ACHIEVEMENTS SCREEN -->
+  <section id="screen-profile" class="screen">
+    <div class="screen-header">
+      <div class="screen-title">🎖️ Commander Profile &amp; Achievements</div>
+      <button class="btn btn-sm" id="btn-profile-back">⬅ Menu</button>
+    </div>
+    <div id="profile-hero-card" class="panel-box" style="margin-bottom:12px;"></div>
+    <div class="tabs" id="prof-tabs">
+      <button class="tab-btn active" data-tab="ach">🏆 Achievements (260+)</button>
+      <button class="tab-btn" data-tab="stats">📊 Career Statistics</button>
+    </div>
+    <div id="prof-tab-ach" class="panel-box" style="flex:1;min-height:0;">
+      <div class="filter-bar">
+        <input type="search" id="ach-search" placeholder="Search 260+ achievements..." style="flex:1;">
+        <span class="stat-pill" id="ach-progress-pill">0 / 260 Unlocked</span>
+      </div>
+      <div id="ach-list" style="overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:10px;padding:4px;"></div>
+    </div>
+    <div id="prof-tab-stats" class="panel-box" style="flex:1;min-height:0;display:none;overflow-y:auto;">
+      <div id="stats-grid" class="custom-grid"></div>
+    </div>
+  </section>
+
+  <!-- DECK BUILDER SCREEN -->
+  <section id="screen-deck" class="screen">
+    <div class="screen-header">
+      <div class="screen-title">🃏 Deck Builder</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+        <select id="deck-select"></select>
+        <button class="btn btn-sm btn-primary" id="btn-new-deck">+ New</button>
+        <button class="btn btn-sm btn-gold" id="btn-auto-deck">⚡ Auto-Fill 60</button>
+        <button class="btn btn-sm btn-danger" id="btn-clear-deck">🗑️ Clear</button>
+        <button class="btn btn-sm" id="btn-deck-back">⬅ Menu</button>
+      </div>
+    </div>
+    <div class="deck-layout">
+      <div class="panel-box">
+        <div class="filter-bar">
+          <input type="search" id="deck-search" placeholder="Search cards, attacks..." style="flex:1;min-width:140px;">
+          <select id="deck-filter-type">
+            <option value="All">All Categories</option>
+            <option value="Planet">Planet</option>
+            <option value="Evolution">Evolution</option>
+            <option value="Moon">Moon</option>
+            <option value="Special Ability">Special Ability</option>
+            <option value="Energy">Energy</option>
+          </select>
+          <select id="deck-filter-rarity">
+            <option value="All">All Rarities</option>
+            <option value="Common">Common</option>
+            <option value="Uncommon">Uncommon</option>
+            <option value="Rare">Rare</option>
+            <option value="Epic">Epic</option>
+            <option value="Legendary">Legendary</option>
+            <option value="Mythic">Mythic</option>
+          </select>
+        </div>
+        <div class="card-grid" id="deck-pool-grid"></div>
+      </div>
+
+      <div class="panel-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <strong id="deck-count-label">Deck: 0 / 60</strong>
+          <span id="deck-valid-badge" style="font-size:12px;font-weight:700;"></span>
+        </div>
+        <div id="deck-analytics-box" class="deck-analytics"></div>
+        <div id="deck-warnings-box"></div>
+        <div class="deck-dropzone" id="deck-dropzone"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COLLECTION & PACKS SCREEN -->
+  <section id="screen-collection" class="screen">
+    <div class="screen-header">
+      <div class="screen-title">🌌 Collection &amp; Packs</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+        <span class="stat-pill" id="col-discovery-pill">0%</span>
+        <span class="stat-pill" id="col-shards-pill">✨ 0</span>
+        <span class="stat-pill" id="col-packs-pill">📦 0</span>
+        <button class="btn btn-sm btn-gold" id="btn-open-pack-modal">🎁 Open Pack</button>
+        <button class="btn btn-sm btn-purple" id="btn-buy-pack">🛒 Buy (100 ✨)</button>
+        <button class="btn btn-sm" id="btn-col-back">⬅ Menu</button>
+      </div>
+    </div>
+    <div class="panel-box" style="flex:1;min-height:0;">
+      <div class="filter-bar">
+        <input type="search" id="col-search" placeholder="Search cards, lore..." style="flex:1;min-width:140px;">
+        <select id="col-filter-type">
+          <option value="All">All Categories</option>
+          <option value="Planet">Planet</option>
+          <option value="Evolution">Evolution</option>
+          <option value="Moon">Moon</option>
+          <option value="Special Ability">Special Ability</option>
+          <option value="Energy">Energy</option>
+        </select>
+        <select id="col-filter-rarity">
+          <option value="All">All Rarities</option>
+          <option value="Common">Common</option>
+          <option value="Uncommon">Uncommon</option>
+          <option value="Rare">Rare</option>
+          <option value="Epic">Epic</option>
+          <option value="Legendary">Legendary</option>
+          <option value="Mythic">Mythic</option>
+        </select>
+        <select id="col-filter-owned">
+          <option value="All">All Cards</option>
+          <option value="Owned">Owned</option>
+          <option value="Unowned">Undiscovered</option>
+          <option value="Favorites">⭐ Favorites</option>
+          <option value="Recent">🆕 Recently Acquired</option>
+        </select>
+        <select id="col-sort">
+          <option value="default">Sort: Default</option>
+          <option value="rarity">Sort: Rarity</option>
+          <option value="hp">Sort: HP</option>
+          <option value="name">Sort: Name</option>
+        </select>
+      </div>
+      <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:6px;">
+        Tip: Click or Hold any card to open Card Inspection Mode (Full Art, Lore, Evolution Tree &amp; Crafting).
+      </div>
+      <div class="card-grid" id="col-grid"></div>
+    </div>
+  </section>
+
+  <!-- CUSTOMIZATION SCREEN -->
+  <section id="screen-custom" class="screen">
+    <div class="screen-header">
+      <div class="screen-title">🎨 Loadout &amp; Cosmetics</div>
+      <button class="btn btn-sm" id="btn-custom-back">⬅ Back</button>
+    </div>
+    <div id="custom-screen-body" style="overflow-y:auto;flex:1;"></div>
+  </section>
+
+  <!-- SETTINGS SCREEN -->
+  <section id="screen-settings" class="screen">
+    <div class="screen-header">
+      <div class="screen-title">⚙️ Settings, Performance &amp; Save</div>
+      <button class="btn btn-sm" id="btn-settings-back">⬅ Menu</button>
+    </div>
+    <div class="custom-grid" style="max-width:900px;width:100%;margin:0 auto;">
+      <div class="custom-card">
+        <h3>🔊 Audio Controls</h3>
+        <label style="display:flex;justify-content:space-between;align-items:center;"><span>Music Enabled</span><input type="checkbox" id="set-music-toggle"></label>
+        <label style="display:flex;justify-content:space-between;align-items:center;"><span>Sound Effects Enabled</span><input type="checkbox" id="set-sfx-toggle"></label>
+        <label style="display:flex;justify-content:space-between;align-items:center;"><span>Master Mute</span><input type="checkbox" id="set-mute-toggle"></label>
+        <label><span>Music Volume: <span id="set-vol-val">45%</span></span><input type="range" id="set-music-vol" min="0" max="100" style="width:100%;"></label>
+      </div>
+      <div class="custom-card">
+        <h3>⚡ Performance &amp; Graphics</h3>
+        <label><span>Particle Quality</span>
+          <select id="set-particles" style="width:100%;margin-top:4px;">
+            <option value="low">Low (Low-Memory)</option>
+            <option value="medium">Medium</option>
+            <option value="high">High (60-120 FPS)</option>
+            <option value="ultra">Ultra Cosmic</option>
+          </select>
+        </label>
+        <label style="display:flex;justify-content:space-between;align-items:center;"><span>Battery Saver Mode (30 FPS Cap)</span><input type="checkbox" id="set-battery-toggle"></label>
+        <label style="display:flex;justify-content:space-between;align-items:center;"><span>Screen Shake Effects</span><input type="checkbox" id="set-shake-toggle"></label>
+      </div>
+      <div class="custom-card">
+        <h3>👥 Local Profiles (Offline Only)</h3>
+        <p style="font-size:12px;color:var(--text-muted);">100% offline save per device via LocalStorage &amp; IndexedDB. Each profile keeps separate progress.</p>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;" id="local-profile-pills"></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
+          <button class="btn btn-sm btn-primary" id="btn-add-profile">+ New Profile</button>
+          <button class="btn btn-sm" id="btn-rename-profile">✏️ Rename</button>
+          <button class="btn btn-sm btn-danger" id="btn-del-profile">🗑️ Delete</button>
+        </div>
+      </div>
+      <div class="custom-card">
+        <h3>💾 Local Save &amp; Backup (JSON)</h3>
+        <p style="font-size:12px;color:var(--text-muted);">Auto-saves after battles, packs, deck edits &amp; settings. Export or import JSON to move saves manually.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-sm btn-primary" id="btn-manual-save">💾 Save Now</button>
+          <button class="btn btn-sm btn-gold" id="btn-export-save">📤 Export Save (.json)</button>
+          <label class="btn btn-sm btn-purple" style="cursor:pointer;">📥 Import Save (.json)<input type="file" id="input-import-save" accept=".json,application/json" style="display:none;"></label>
+          <button class="btn btn-sm btn-danger" id="btn-reset-save">⚠️ Reset Profile</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CREDITS SCREEN -->
+  <section id="screen-credits" class="screen">
+    <div class="screen-header">
+      <div class="screen-title">✨ Credits</div>
+      <button class="btn btn-sm" id="btn-credits-back">⬅ Menu</button>
+    </div>
+    <div class="panel-box" style="max-width:680px;width:100%;margin:auto;text-align:center;gap:12px;padding:26px;">
+      <h2 style="color:var(--accent-gold);font-size:28px;">SOLAR CLASH v10.0</h2>
+      <p style="color:var(--text-muted);">Commercial-Grade Single-File HTML5 Collectible Card Game</p>
+      <p>Featuring Active Planet + 4 Bench TCG Combat, Dynamic Mid-Battle Themes, 105-Stage Galactic Campaign, Ranked Seasons, Daily Missions, Procedural Animated Card Art, Object-Pooled Particles, and 260+ Achievements.</p>
+    </div>
+  </section>
+
+  <!-- BATTLE SCREEN -->
+  <section id="screen-battle" class="screen">
+    <div class="battle-hud-top">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <strong id="hud-turn-label" style="color:var(--accent-gold);font-size:13px;">Turn 1</strong>
+        <span class="stat-pill" id="hud-diff-pill">AI</span>
+        <span class="stat-pill" id="hud-ko-pill">KOs: 0 | 0</span>
+        <span class="stat-pill" id="hud-deckbox-pill">Deck: 54</span>
+      </div>
+      <div class="hud-btn-group">
+        <button class="btn btn-sm" id="hud-btn-emote" title="Send Emote">💬 Emote</button>
+        <button class="btn btn-sm" id="hud-btn-theme" title="Switch Arena Theme Mid-Battle">🌌 Arena</button>
+        <button class="btn btn-sm" id="hud-btn-deck" title="Inspect Deck">🃏 Deck</button>
+        <button class="btn btn-sm" id="hud-btn-col" title="Collection">📚 Cards</button>
+        <button class="btn btn-sm" id="hud-btn-custom" title="Customize Mid-Battle">🎨 Customize</button>
+        <button class="btn btn-sm" id="hud-btn-settings" title="Audio & Visuals">⚙️</button>
+        <button class="btn btn-sm" id="hud-btn-pause" title="Pause">⏸️</button>
+        <button class="btn btn-sm" id="hud-btn-save" title="Save">💾</button>
+        <button class="btn btn-sm btn-danger" id="hud-btn-menu" title="Exit">🏠</button>
+      </div>
+    </div>
+
+    <div class="battle-arena theme-solar-system" id="battle-arena">
+      <div class="side-zone">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--text-muted);padding:0 6px;">
+          <span><strong id="enemy-name" style="color:#fca5a5;">👾 Cosmic AI</strong> — Bench (4 Slots)</span>
+          <span id="enemy-discard-pill">Discard: 0 | Deck: 54</span>
+        </div>
+        <div class="bench-row" id="enemy-bench"></div>
+      </div>
+
+      <div class="active-clash-row">
+        <div id="player-active-wrap"></div>
+        <div class="vs-center-box">
+          <div class="phase-badge" id="battle-phase-badge">Main Phase</div>
+          <div id="battle-turn-flags" style="font-size:10.5px;color:#cbd5e1;text-align:center;">Energy: 0/1 | Special: 0/1</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;">
+            <button class="btn btn-sm btn-primary" id="btn-switch-planet">🔄 Switch</button>
+            <button class="btn btn-sm btn-gold" id="btn-action-endturn">⏭️ End Turn</button>
+          </div>
+          <div id="battle-log-strip" style="text-align:center;font-size:11px;color:#bae6fd;background:rgba(2,6,23,0.78);padding:4px 10px;border-radius:10px;border:1px solid rgba(56,189,248,0.28);max-width:260px;">
+            Battle started!
+          </div>
+        </div>
+        <div id="enemy-active-wrap"></div>
+      </div>
+
+      <div class="side-zone">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--text-muted);padding:0 6px;">
+          <span><strong id="battle-player-name" style="color:#7dd3fc;">🚀 Commander</strong> — Your Bench</span>
+          <span id="player-discard-pill">Discard: 0 | Hand: 6</span>
+        </div>
+        <div class="bench-row" id="player-bench"></div>
+      </div>
+
+      <div class="hand-row" id="player-hand"></div>
+    </div>
+  </section>
+</div>
+
+<!-- MODALS -->
+<div class="modal-backdrop" id="modal-help">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>📖 Solar Clash Complete Guide</h3>
+      <button class="btn btn-sm" id="close-help-modal">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="search" id="help-search" placeholder="Search guide (active, bench, energy, knockout, evolution, moon, ranked, campaign)..." style="width:100%;margin-bottom:14px;">
+      <div id="help-sections" style="display:flex;flex-direction:column;gap:12px;"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-pack">
+  <div class="modal-box" style="max-width:880px;">
+    <div class="modal-header">
+      <h3>🎁 Cosmic Card Pack (5 Cards — Rare+ Guaranteed!)</h3>
+      <button class="btn btn-sm" id="close-pack-modal">✕</button>
+    </div>
+    <div class="modal-body" style="text-align:center;">
+      <p id="pack-modal-info" style="color:var(--text-muted);margin-bottom:8px;">Click each card to reveal its cosmic power!</p>
+      <div class="pack-stage" id="pack-stage"></div>
+      <div style="display:flex;justify-content:center;gap:10px;margin-top:12px;">
+        <button class="btn btn-primary" id="btn-flip-all">✨ Flip All</button>
+        <button class="btn btn-gold" id="btn-open-another-pack">🎁 Open Another</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-generic">
+  <div class="modal-box" style="max-width:740px;">
+    <div class="modal-header">
+      <h3 id="generic-modal-title">Details</h3>
+      <button class="btn btn-sm" id="close-generic-modal">✕</button>
+    </div>
+    <div class="modal-body" id="generic-modal-body"></div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================================
+     1. CONSTANTS, RANKS, CAMPAIGN BOSSES, COSMETICS & ENERGY TYPES
+     ========================================================================= */
+  const SAVE_KEY = 'solar_clash_save_v10';
+  const RARITIES = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic'];
+  const RARITY_COLORS = { Common: '#94a3b8', Uncommon: '#22c55e', Rare: '#3b82f6', Epic: '#a855f7', Legendary: '#f59e0b', Mythic: '#ec4899' };
+  const RARITY_CRAFT_COST = { Common: 25, Uncommon: 50, Rare: 120, Epic: 250, Legendary: 600, Mythic: 1200 };
+  const CARD_CATEGORIES = ['Planet', 'Evolution', 'Moon', 'Special Ability', 'Energy'];
+
+  const ENERGY_TYPES = {
+    Solar:   { name: 'Solar Energy',   icon: '☀️', color: '#fbbf24' },
+    Lunar:   { name: 'Lunar Energy',   icon: '🌙', color: '#bae6fd' },
+    Void:    { name: 'Void Energy',    icon: '🕳️', color: '#a855f7' },
+    Plasma:  { name: 'Plasma Energy',  icon: '⚡', color: '#38bdf8' },
+    Cosmic:  { name: 'Cosmic Energy',  icon: '🌌', color: '#ec4899' },
+    Stellar: { name: 'Stellar Energy', icon: '⭐', color: '#fde047' }
+  };
+
+  const RANKS = [
+    { name: 'Cadet', min: 0, icon: '🌱' },
+    { name: 'Explorer', min: 100, icon: '🧭' },
+    { name: 'Captain', min: 250, icon: '🚀' },
+    { name: 'Commander', min: 450, icon: '⚔️' },
+    { name: 'Admiral', min: 700, icon: '🌟' },
+    { name: 'Legend', min: 1000, icon: '👑' },
+    { name: 'Cosmic Legend', min: 1400, icon: '🌌' }
+  ];
+
+  const CAMPAIGN_SECTORS = [
+    { id: 0, name: 'Sector 1: Solar System', boss: 'Solar Commander', avatar: '☀️', diff: 'Easy', theme: 'solar-system', stages: 18, quote: 'Prove your worth beneath the blazing corona!' },
+    { id: 1, name: 'Sector 2: Void Expanse', boss: 'Void Emperor', avatar: '🕳️', diff: 'Medium', theme: 'black-hole', stages: 18, quote: 'Gravity bends to my command.' },
+    { id: 2, name: 'Sector 3: Devourer Belt', boss: 'Planet Devourer', avatar: '☄️', diff: 'Medium', theme: 'frozen-galaxy', stages: 18, quote: 'Every world is fuel for the abyss!' },
+    { id: 3, name: 'Sector 4: Dragon Nebula', boss: 'Nebula Dragon', avatar: '🐉', diff: 'Hard', theme: 'nebula-storm', stages: 18, quote: 'Starfire shall test your strongest evolutions.' },
+    { id: 4, name: 'Sector 5: Quantum Rift', boss: 'Quantum Overlord', avatar: '⚛️', diff: 'Hard', theme: 'quantum-rift', stages: 18, quote: 'Time and energy belong to the Rift.' },
+    { id: 5, name: 'Sector 6: Imperial Core', boss: 'Galaxy King', avatar: '👑', diff: 'Expert', theme: 'alien-sector', stages: 15, quote: 'Face the apex of the cosmos!' }
+  ]; // 18*5 + 15 = 105 Campaign Battles!
+
+  const AVATARS = ['🚀', '👩‍🚀', '👽', '🛸', '🌞', '🪐', '☄️', '🌌', '👾', '🤖', '🔭', '⚡'];
+  const TITLES = ['Star Cadet', 'Solar Tactician', 'Void Walker', 'Planet Forger', 'Mythic Hunter', 'Cosmic Legend'];
+  const BANNERS = ['Deep Space Indigo', 'Solar Gold', 'Void Crimson', 'Nebula Prism'];
+  const EMOTES = ['🚀 Good Luck!', '⚡ Nice Move!', '🔥 Watch Out!', '🛡️ Shield Up!', '🌟 GG Well Played!'];
+  const CARD_BACKS = [
+    { id: 'nebula', name: 'Nebula Swirl', bg: 'radial-gradient(circle, #581c87, #0f172a)' },
+    { id: 'solar', name: 'Golden Solar', bg: 'radial-gradient(circle, #b45309, #1e1b4b)' },
+    { id: 'void', name: 'Void Singularity', bg: 'radial-gradient(circle, #000000, #312e81)' },
+    { id: 'cyber', name: 'Quantum Cyan', bg: 'linear-gradient(135deg, #0369a1, #0f172a)' },
+    { id: 'emerald', name: 'Emerald Nebula', bg: 'radial-gradient(circle, #065f46, #020617)' },
+    { id: 'crimson', name: 'Crimson Nova', bg: 'radial-gradient(circle, #991b1b, #090d16)' }
+  ];
+  const BATTLE_THEMES = [
+    { id: 'solar-system', name: 'Solar System' },
+    { id: 'black-hole', name: 'Black Hole Zone' },
+    { id: 'nebula-storm', name: 'Nebula Storm' },
+    { id: 'frozen-galaxy', name: 'Frozen Galaxy' },
+    { id: 'alien-sector', name: 'Alien Sector' },
+    { id: 'quantum-rift', name: 'Quantum Rift' }
+  ];
+  const ATTACK_COLORS = [
+    { id: '#fbbf24', name: 'Solar Gold' },
+    { id: '#38bdf8', name: 'Plasma Cyan' },
+    { id: '#a855f7', name: 'Void Violet' },
+    { id: '#ef4444', name: 'Crimson Nova' },
+    { id: '#10b981', name: 'Emerald Ion' }
+  ];
+  const DECK_BOXES = ['Obsidian Core', 'Astral Gold', 'Void Vault', 'Nebula Prism'];
+
+  /* =========================================================================
+     2. CARD DATABASE (220+ CARDS + LORE + EVOLUTION TREES)
+     ========================================================================= */
+  function buildCardCatalog() {
+    const cards = [];
+    let idCounter = 1;
+
+    function addEnergy(energyKey) {
+      const e = ENERGY_TYPES[energyKey];
+      cards.push({
+        id: 'c_' + String(idCounter++).padStart(3, '0'),
+        name: e.name, category: 'Energy', energyKey, rarity: 'Common', hp: 0, attacks: [],
+        desc: `Attach 1 ${e.name} (${e.icon}) to your Active Planet. Limit 1 per turn.`,
+        lore: `Pure ${energyKey.toLowerCase()} radiation harvested from the heart of deep space.`,
+        palette: [e.color, '#1e293b', '#ffffff']
+      });
+    }
+
+    function addPlanet({ name, category = 'Planet', rarity, hp, energyType, attacks, evolvesFrom = null, stage = 'Base', lore, palette }) {
+      cards.push({
+        id: 'c_' + String(idCounter++).padStart(3, '0'),
+        name, category, rarity, hp, energyType, attacks, evolvesFrom, stage,
+        desc: evolvesFrom ? `Evolves from ${evolvesFrom}. Gains +HP & stronger attacks.` : `Base Planet (${energyType} affinity).`,
+        lore: lore || `A celestial body resonating with ${energyType} cosmic energy.`,
+        palette: palette || [ENERGY_TYPES[energyType]?.color || '#38bdf8', '#1e3a8a', '#fbbf24']
+      });
+    }
+
+    function addMoon({ name, rarity, hpBonus = 0, dmgBonus = 0, healAmt = 0, energyAccel = null, desc, lore }) {
+      cards.push({
+        id: 'c_' + String(idCounter++).padStart(3, '0'),
+        name, category: 'Moon', rarity, hp: 0, hpBonus, dmgBonus, healAmt, energyAccel, attacks: [], desc,
+        lore: lore || `A loyal orbital satellite empowering its host planet.`,
+        palette: ['#cbd5e1', '#334155', '#bae6fd']
+      });
+    }
+
+    function addSpecial({ name, rarity, effectKey, desc, lore }) {
+      cards.push({
+        id: 'c_' + String(idCounter++).padStart(3, '0'),
+        name, category: 'Special Ability', rarity, hp: 0, effectKey, attacks: [], desc,
+        lore: lore || `A sudden cosmic phenomenon that alters the tide of battle.`,
+        palette: ['#ec4899', '#312e81', '#fde047']
+      });
+    }
+
+    Object.keys(ENERGY_TYPES).forEach(k => addEnergy(k));
+
+    // Evolution Chains
+    addPlanet({ name: 'Asteroid', rarity: 'Common', hp: 60, energyType: 'Solar', stage: 'Base', attacks: [{ name: 'Meteor Chip', dmg: 20, cost: { Solar: 1 } }], lore: 'Drifting primordial rock awaiting planetary accretion.', palette: ['#78716c', '#292524', '#fbbf24'] });
+    addPlanet({ name: 'Dwarf Planet', category: 'Evolution', rarity: 'Uncommon', hp: 90, energyType: 'Solar', stage: 'Stage 1', evolvesFrom: 'Asteroid', attacks: [{ name: 'Orbit Slam', dmg: 30, cost: { Solar: 1 } }, { name: 'Crust Quake', dmg: 45, cost: { Solar: 2 } }], lore: 'Spherical world cleared of debris, ready to ignite a core.' });
+    addPlanet({ name: 'Planet Core', category: 'Evolution', rarity: 'Rare', hp: 115, energyType: 'Solar', stage: 'Stage 2', evolvesFrom: 'Dwarf Planet', attacks: [{ name: 'Magma Surge', dmg: 40, cost: { Solar: 1 } }, { name: 'Tectonic Burst', dmg: 55, cost: { Solar: 2 } }], lore: 'Molten iron heart pulsing with magnetic fury.' });
+    addPlanet({ name: 'Earth', category: 'Evolution', rarity: 'Epic', hp: 145, energyType: 'Solar', stage: 'Final', evolvesFrom: 'Planet Core', attacks: [{ name: 'Planetary Strike', dmg: 40, cost: { Solar: 1 } }, { name: 'Life Pulse', dmg: 75, cost: { Solar: 2, Cosmic: 1 }, healSelf: 20 }], lore: 'The Blue Marble: teeming with biosphere resilience.', palette: ['#38bdf8', '#10b981', '#1e40af'] });
+
+    addPlanet({ name: 'Proto-Rock', rarity: 'Common', hp: 60, energyType: 'Solar', stage: 'Base', attacks: [{ name: 'Dust Impact', dmg: 20, cost: { Solar: 1 } }] });
+    addPlanet({ name: 'Mars Core', category: 'Evolution', rarity: 'Uncommon', hp: 95, energyType: 'Solar', stage: 'Stage 1', evolvesFrom: 'Proto-Rock', attacks: [{ name: 'Iron Storm', dmg: 35, cost: { Solar: 1 } }] });
+    addPlanet({ name: 'Mars', category: 'Evolution', rarity: 'Rare', hp: 125, energyType: 'Solar', stage: 'Final', evolvesFrom: 'Mars Core', attacks: [{ name: 'Red Vanguard', dmg: 35, cost: { Solar: 1 } }, { name: 'Olympus Eruption', dmg: 65, cost: { Solar: 2, Plasma: 1 }, status: 'burn' }], palette: ['#ef4444', '#991b1b', '#fca5a5'] });
+
+    addPlanet({ name: 'Gas Cloud', rarity: 'Common', hp: 70, energyType: 'Plasma', stage: 'Base', attacks: [{ name: 'Static Pulse', dmg: 20, cost: { Plasma: 1 } }] });
+    addPlanet({ name: 'Proto-Giant', category: 'Evolution', rarity: 'Rare', hp: 110, energyType: 'Plasma', stage: 'Stage 1', evolvesFrom: 'Gas Cloud', attacks: [{ name: 'Cyclone Lash', dmg: 40, cost: { Plasma: 2 } }] });
+    addPlanet({ name: 'Jupiter', category: 'Evolution', rarity: 'Epic', hp: 165, energyType: 'Plasma', stage: 'Final', evolvesFrom: 'Proto-Giant', attacks: [{ name: 'Great Red Storm', dmg: 45, cost: { Plasma: 2 } }, { name: 'Magneto Crusher', dmg: 85, cost: { Plasma: 2, Cosmic: 1 } }], palette: ['#f59e0b', '#b45309', '#fde68a'] });
+
+    addPlanet({ name: 'Ringed Dust', rarity: 'Common', hp: 65, energyType: 'Stellar', stage: 'Base', attacks: [{ name: 'Ice Pebble', dmg: 20, cost: { Stellar: 1 } }] });
+    addPlanet({ name: 'Ringed Core', category: 'Evolution', rarity: 'Uncommon', hp: 100, energyType: 'Stellar', stage: 'Stage 1', evolvesFrom: 'Ringed Dust', attacks: [{ name: 'Orbital Slash', dmg: 35, cost: { Stellar: 1 } }] });
+    addPlanet({ name: 'Saturn', category: 'Evolution', rarity: 'Rare', hp: 140, energyType: 'Stellar', stage: 'Final', evolvesFrom: 'Ringed Core', attacks: [{ name: 'Ring Tempest', dmg: 40, cost: { Stellar: 1, Cosmic: 1 } }, { name: 'Hexagon Vortex', dmg: 75, cost: { Stellar: 2, Cosmic: 1 } }], palette: ['#eab308', '#854d0e', '#fef08a'] });
+
+    addPlanet({ name: 'Ice Shard', rarity: 'Common', hp: 60, energyType: 'Lunar', stage: 'Base', attacks: [{ name: 'Frost Ray', dmg: 20, cost: { Lunar: 1 } }] });
+    addPlanet({ name: 'Kuiper Body', category: 'Evolution', rarity: 'Uncommon', hp: 95, energyType: 'Lunar', stage: 'Stage 1', evolvesFrom: 'Ice Shard', attacks: [{ name: 'Cryo Gale', dmg: 35, cost: { Lunar: 1 } }] });
+    addPlanet({ name: 'Neptune', category: 'Evolution', rarity: 'Rare', hp: 135, energyType: 'Lunar', stage: 'Final', evolvesFrom: 'Kuiper Body', attacks: [{ name: 'Supersonic Surge', dmg: 40, cost: { Lunar: 2 } }, { name: 'Absolute Freeze', dmg: 65, cost: { Lunar: 2, Void: 1 }, status: 'freeze' }], palette: ['#3b82f6', '#1d4ed8', '#93c5fd'] });
+
+    addPlanet({ name: 'Proto Star', rarity: 'Rare', hp: 80, energyType: 'Solar', stage: 'Base', attacks: [{ name: 'Fusion Spark', dmg: 30, cost: { Solar: 1 } }] });
+    addPlanet({ name: 'Sun', category: 'Evolution', rarity: 'Legendary', hp: 170, energyType: 'Solar', stage: 'Final', evolvesFrom: 'Proto Star', attacks: [{ name: 'Corona Whip', dmg: 50, cost: { Solar: 2 } }, { name: 'Solar Superflare', dmg: 95, cost: { Solar: 3 }, status: 'burn' }], lore: 'The radiant G-type star anchoring the entire Solar System.', palette: ['#fbbf24', '#ea580c', '#fef08a'] });
+
+    addPlanet({ name: 'Nebula Seed', rarity: 'Rare', hp: 75, energyType: 'Void', stage: 'Base', attacks: [{ name: 'Dark Spark', dmg: 25, cost: { Void: 1 } }] });
+    addPlanet({ name: 'Quasar Core', category: 'Evolution', rarity: 'Epic', hp: 115, energyType: 'Void', stage: 'Stage 1', evolvesFrom: 'Nebula Seed', attacks: [{ name: 'Singularity Beam', dmg: 50, cost: { Void: 2 } }] });
+    addPlanet({ name: 'Quasar Planet', category: 'Evolution', rarity: 'Mythic', hp: 185, energyType: 'Void', stage: 'Final', evolvesFrom: 'Quasar Core', attacks: [{ name: 'Event Horizon', dmg: 55, cost: { Void: 2 }, status: 'poison' }, { name: 'Relativistic Jet', dmg: 105, cost: { Void: 2, Cosmic: 2 } }], palette: ['#ec4899', '#4c1d95', '#fde047'] });
+
+    const standalone = [
+      ['Mercury', 'Common', 70, 'Solar', [{ name: 'Solar Skim', dmg: 25, cost: { Solar: 1 } }, { name: 'Scorched Orbit', dmg: 40, cost: { Solar: 2 }, status: 'burn' }]],
+      ['Venus', 'Uncommon', 90, 'Solar', [{ name: 'Acid Cloud', dmg: 30, cost: { Solar: 1 }, status: 'poison' }, { name: 'Greenhouse Crush', dmg: 50, cost: { Solar: 2 } }]],
+      ['Uranus', 'Rare', 105, 'Lunar', [{ name: 'Tilted Spin', dmg: 35, cost: { Lunar: 1 } }, { name: 'Methane Blizzard', dmg: 55, cost: { Lunar: 2 }, status: 'freeze' }]],
+      ['Pluto', 'Common', 70, 'Lunar', [{ name: 'Heart Frost', dmg: 20, cost: { Lunar: 1 } }, { name: 'Nitrogen Gale', dmg: 35, cost: { Lunar: 2 } }]],
+      ['Ceres', 'Common', 75, 'Stellar', [{ name: 'Belt Bash', dmg: 25, cost: { Stellar: 1 } }]],
+      ['Eris', 'Uncommon', 85, 'Void', [{ name: 'Discord Strike', dmg: 30, cost: { Void: 1 } }]],
+      ['Black Hole', 'Mythic', 180, 'Void', [{ name: 'Gravity Tear', dmg: 55, cost: { Void: 2 }, status: 'poison' }, { name: 'Abyssal Collapse', dmg: 100, cost: { Void: 3, Cosmic: 1 } }]],
+      ['Nebula Dragon', 'Legendary', 160, 'Cosmic', [{ name: 'Plasma Breath', dmg: 50, cost: { Cosmic: 2 }, status: 'burn' }, { name: 'Starlight Roar', dmg: 90, cost: { Cosmic: 3 } }]],
+      ['Pulsar World', 'Legendary', 145, 'Plasma', [{ name: 'Spin Beam', dmg: 45, cost: { Plasma: 2 } }, { name: 'Gamma Sweep', dmg: 80, cost: { Plasma: 2, Stellar: 1 } }]],
+      ['Space Whale', 'Rare', 120, 'Lunar', [{ name: 'Void Song', dmg: 35, cost: { Lunar: 1 } }, { name: 'Cosmic Dive', dmg: 60, cost: { Lunar: 2, Cosmic: 1 }, healSelf: 20 }]]
+    ];
+    standalone.forEach(p => addPlanet({ name: p[0], rarity: p[1], hp: p[2], energyType: p[3], attacks: p[4] }));
+
+    const eKeys = Object.keys(ENERGY_TYPES);
+    const exoPrefixes = ['Kepler', 'Gliese', 'WASP', 'HD', 'TOI', 'Ross', 'Wolf', 'LHS', 'K2', 'CoRoT', 'TrES', 'HAT-P'];
+    for (let i = 0; i < 70; i++) {
+      const r = RARITIES[i % 6];
+      const eType = eKeys[i % eKeys.length];
+      const hp = 65 + (i % 5) * 15 + (r === 'Legendary' ? 30 : (r === 'Mythic' ? 45 : 0));
+      addPlanet({
+        name: `${exoPrefixes[i % exoPrefixes.length]}-${110 + i * 9}b`,
+        rarity: r, hp, energyType: eType,
+        attacks: [{ name: `${eType} Bolt`, dmg: 20 + (i % 3) * 10, cost: { [eType]: 1 } }, { name: `${eType} Nova`, dmg: 45 + (i % 4) * 15, cost: { [eType]: 2 } }]
+      });
+    }
+
+    const namedMoons = [
+      { name: 'Moon', rarity: 'Common', hpBonus: 20, desc: 'Attach to a Planet: +20 Max & Current HP.' },
+      { name: 'Europa', rarity: 'Rare', hpBonus: 20, dmgBonus: 10, healAmt: 15, desc: 'Attach to a Planet: +20 HP, +10 Damage & heals 15 HP.' },
+      { name: 'Titan', rarity: 'Epic', hpBonus: 20, dmgBonus: 10, energyAccel: 'Solar', desc: 'Attach to Planet: +20 HP, +10 Damage & +1 Solar Energy!' },
+      { name: 'Ganymede', rarity: 'Rare', hpBonus: 30, healAmt: 10, desc: 'Attach to a Planet: +30 Max HP & heals 10 HP.' },
+      { name: 'Phobos', rarity: 'Common', dmgBonus: 15, desc: 'Attach to a Planet: +15 Attack Damage.' },
+      { name: 'Deimos', rarity: 'Common', hpBonus: 10, dmgBonus: 10, desc: 'Attach to a Planet: +10 HP & +10 Attack Damage.' },
+      { name: 'Callisto', rarity: 'Uncommon', hpBonus: 25, desc: 'Attach to a Planet: +25 Max & Current HP.' },
+      { name: 'Io', rarity: 'Uncommon', dmgBonus: 20, desc: 'Attach to a Planet: +20 Attack Damage.' },
+      { name: 'Enceladus', rarity: 'Rare', hpBonus: 15, healAmt: 30, desc: 'Attach to a Planet: +15 HP & heals 30 HP.' },
+      { name: 'Triton', rarity: 'Epic', hpBonus: 20, dmgBonus: 15, energyAccel: 'Lunar', desc: 'Attach to Planet: +20 HP, +15 Damage & +1 Lunar Energy!' }
+    ];
+    namedMoons.forEach(m => addMoon(m));
+    ['Charon', 'Miranda', 'Rhea', 'Iapetus', 'Mimas', 'Hyperion', 'Oberon', 'Titania', 'Umbriel', 'Ariel', 'Tethys', 'Dione', 'Phoebe', 'Amalthea', 'Proteus', 'Nereid', 'Larissa', 'Pan', 'Atlas', 'Prometheus', 'Pandora', 'Janus', 'Epimetheus', 'Nix', 'Hydra'].forEach((name, idx) => {
+      const r = RARITIES[idx % 5];
+      const hpB = idx % 2 === 0 ? 20 : 10;
+      const dmgB = idx % 2 === 1 ? 10 : 5;
+      addMoon({ name, rarity: r, hpBonus: hpB, dmgBonus: dmgB, healAmt: idx % 3 === 0 ? 15 : 0, desc: `Attach to a Planet: +${hpB} HP, +${dmgB} Damage${idx % 3 === 0 ? ', heals 15 HP' : ''}.` });
+    });
+
+    const namedSpecials = [
+      { name: 'Solar Flare', rarity: 'Uncommon', effectKey: 'solar_flare', desc: 'Instant: Deal 35 damage to Enemy Active Planet and inflict Burn.' },
+      { name: 'Meteor Strike', rarity: 'Common', effectKey: 'meteor_strike', desc: 'Instant: Deal 30 damage to Enemy Active Planet.' },
+      { name: 'Nebula Shield', rarity: 'Rare', effectKey: 'nebula_shield', desc: 'Instant: Grant Active Planet +30 Shield and heal 20 HP.' },
+      { name: 'Time Warp', rarity: 'Epic', effectKey: 'time_warp', desc: 'Instant: Draw 2 cards and Freeze Enemy Active Planet.' },
+      { name: 'Black Hole Pull', rarity: 'Legendary', effectKey: 'black_hole_pull', desc: 'Instant: Force Enemy Active to switch with Bench & deal 25 dmg.' },
+      { name: 'Stellar Recharge', rarity: 'Rare', effectKey: 'stellar_recharge', desc: 'Instant: Attach 1 Cosmic Energy to Active Planet + Draw 1 card.' },
+      { name: 'Void Corruption', rarity: 'Epic', effectKey: 'void_corruption', desc: 'Instant: Inflict Void Corruption & deal 25 dmg to Enemy Active.' },
+      { name: 'Supernova', rarity: 'Mythic', effectKey: 'supernova', desc: 'Instant: Deal 55 dmg to Enemy Active & 20 dmg to all Enemy Bench!' },
+      { name: 'Wormhole', rarity: 'Rare', effectKey: 'wormhole', desc: 'Instant: Draw 3 cards from your deck.' },
+      { name: 'Cosmic Mend', rarity: 'Common', effectKey: 'cosmic_mend', desc: 'Instant: Heal 40 HP on Active Planet & clear status effects.' }
+    ];
+    namedSpecials.forEach(s => addSpecial(s));
+    [['Gamma Burst', 'Legendary', 'solar_flare'], ['Asteroid Impact', 'Common', 'meteor_strike'], ['Solar Eruption', 'Rare', 'solar_flare'], ['Orbital Barrier', 'Uncommon', 'nebula_shield'], ['Quantum Draw', 'Uncommon', 'wormhole'], ['Graviton Pulse', 'Epic', 'void_corruption'], ['Starlight Blessing', 'Common', 'cosmic_mend'], ['Energy Siphon', 'Rare', 'stellar_recharge'], ['Cryo Nova', 'Rare', 'time_warp'], ['Eclipse Veil', 'Uncommon', 'nebula_shield'], ['Ion Tempest', 'Epic', 'supernova'], ['Tachyon Shift', 'Rare', 'black_hole_pull'], ['Aurora Mend', 'Common', 'cosmic_mend'], ['Dark Surge', 'Epic', 'void_corruption'], ['Photon Cascade', 'Uncommon', 'wormhole'], ['Fusion Boost', 'Rare', 'stellar_recharge'], ['Comet Barrage', 'Common', 'meteor_strike'], ['Hypernova', 'Mythic', 'supernova'], ['Stasis Field', 'Epic', 'time_warp'], ['Magma Rain', 'Uncommon', 'solar_flare']].forEach(([name, rarity, effectKey]) => {
+      addSpecial({ name, rarity, effectKey, desc: namedSpecials.find(x => x.effectKey === effectKey).desc });
+    });
+
+    [['Super Earth', 'Epic', 155, 'Solar', 'Earth'], ['Red Titan Mars', 'Epic', 145, 'Solar', 'Mars'], ['Hyper-Jupiter', 'Legendary', 185, 'Plasma', 'Jupiter'], ['Cryo-Neptune', 'Epic', 155, 'Lunar', 'Neptune'], ['Astral Saturn', 'Epic', 160, 'Stellar', 'Saturn'], ['Singularity Quasar', 'Mythic', 205, 'Void', 'Quasar Planet'], ['Solaris Prime', 'Legendary', 180, 'Solar', 'Sun'], ['Void Omega', 'Mythic', 200, 'Void', 'Black Hole']].forEach(([name, rarity, hp, eType, from]) => {
+      addPlanet({ name, category: 'Evolution', rarity, hp, energyType: eType, stage: 'Apex', evolvesFrom: from, attacks: [{ name: `${eType} Annihilation`, dmg: 60, cost: { [eType]: 2 } }, { name: `Galactic Finale`, dmg: 115, cost: { [eType]: 3, Cosmic: 1 } }] });
+    });
+
+    return cards;
+  }
+
+  const CARD_CATALOG = buildCardCatalog();
+  const CARD_MAP = Object.fromEntries(CARD_CATALOG.map(c => [c.id, c]));
+  const CARD_BY_NAME = Object.fromEntries(CARD_CATALOG.map(c => [c.name, c]));
+
+  /* =========================================================================
+     3. PROCEDURAL ANIMATED CARD ARTWORK (EARTH, JUPITER, SUN, BLACK HOLE, ETC.)
+     ========================================================================= */
+  function renderCardArtSVG(card) {
+    const [c1, c2, c3] = card.palette || ['#38bdf8', '#1e3a8a', '#fbbf24'];
+    const hash = card.id.split('').reduce((a, ch) => a + ch.charCodeAt(0), 0);
+    const gid = `g_${card.id}_${Math.floor(Math.random() * 1000)}`;
+    const stars = `<circle cx="${(hash*17)%120+10}" cy="${(hash*23)%60+8}" r="1.3" fill="#fff" opacity="0.85"/><circle cx="${(hash*41)%120+10}" cy="${(hash*13)%60+8}" r="1" fill="#bae6fd" opacity="0.75"/>`;
+
+    if (card.name === 'Earth' || card.name === 'Super Earth') {
+      return `<svg viewBox="0 0 140 80" xmlns="http://www.w3.org/2000/svg">
+        <defs><radialGradient id="${gid}" cx="35%" cy="35%" r="65%"><stop offset="0%" stop-color="#60a5fa"/><stop offset="60%" stop-color="#0284c7"/><stop offset="100%" stop-color="#0f172a"/></radialGradient></defs>
+        ${stars}
+        <circle cx="70" cy="40" r="27" fill="#38bdf8" opacity="0.22"/>
+        <circle cx="70" cy="40" r="23" fill="url(#${gid})"/>
+        <path d="M56 32 Q68 25 76 34 T84 48 Q70 55 58 46 Z" fill="#10b981" opacity="0.85"/>
+        <path d="M49 36 Q70 28 91 36" stroke="#fff" stroke-width="2.5" fill="none" opacity="0.55" stroke-linecap="round">
+          <animateTransform attributeName="transform" type="translate" values="-4 0;4 0;-4 0" dur="5s" repeatCount="indefinite"/>
+        </path>
+      </svg>`;
+    }
+    if (card.name === 'Jupiter' || card.name === 'Hyper-Jupiter') {
+      return `<svg viewBox="0 0 140 80" xmlns="http://www.w3.org/2000/svg">
+        ${stars}
+        <circle cx="70" cy="40" r="25" fill="#d97706"/>
+        <rect x="46" y="26" width="48" height="5" rx="2" fill="#fde68a" opacity="0.7"><animate attributeName="x" values="46;49;46" dur="4s" repeatCount="indefinite"/></rect>
+        <rect x="45" y="37" width="50" height="6" rx="2" fill="#92400e" opacity="0.75"/>
+        <rect x="47" y="48" width="46" height="5" rx="2" fill="#fed7aa" opacity="0.65"/>
+        <ellipse cx="78" cy="44" rx="6" ry="4" fill="#dc2626"/>
+      </svg>`;
+    }
+    if (card.name === 'Sun' || card.name === 'Solaris Prime') {
+      return `<svg viewBox="0 0 140 80" xmlns="http://www.w3.org/2000/svg">
+        <defs><radialGradient id="${gid}" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fff"/><stop offset="50%" stop-color="#fbbf24"/><stop offset="100%" stop-color="transparent"/></radialGradient></defs>
+        ${stars}
+        <circle cx="70" cy="40" r="34" fill="url(#${gid})"><animate attributeName="r" values="31;36;31" dur="2.6s" repeatCount="indefinite"/></circle>
+        <circle cx="70" cy="40" r="18" fill="#fef08a"/>
+        <path d="M70 12 Q82 4 76 18" stroke="#f97316" stroke-width="2.5" fill="none"/>
+      </svg>`;
+    }
+    if (card.name === 'Black Hole' || card.name === 'Void Omega') {
+      return `<svg viewBox="0 0 140 80" xmlns="http://www.w3.org/2000/svg">
+        ${stars}
+        <ellipse cx="70" cy="40" rx="46" ry="14" fill="none" stroke="#ec4899" stroke-width="3" opacity="0.85" transform="rotate(-12 70 40)">
+          <animateTransform attributeName="transform" type="rotate" from="-12 70 40" to="348 70 40" dur="8s" repeatCount="indefinite"/>
+        </ellipse>
+        <circle cx="70" cy="40" r="17" fill="#000" stroke="#a855f7" stroke-width="2"/>
+      </svg>`;
+    }
+    if (card.name === 'Nebula Dragon') {
+      return `<svg viewBox="0 0 140 80" xmlns="http://www.w3.org/2000/svg">
+        ${stars}
+        <path d="M30 55 Q55 15 80 35 T115 25" stroke="#c084fc" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <circle cx="95" cy="30" r="9" fill="#ec4899"/>
+        <circle cx="98" cy="28" r="2.2" fill="#fde047"/>
+      </svg>`;
+    }
+    if (card.category === 'Energy') {
+      const e = ENERGY_TYPES[card.energyKey];
+      return `<svg viewBox="0 0 140 80" xmlns="http://www.w3.org/2000/svg">
+        <defs><radialGradient id="${gid}" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fff"/><stop offset="45%" stop-color="${e.color}"/><stop offset="100%" stop-color="transparent"/></radialGradient></defs>
+        ${stars}<circle cx="70" cy="40" r="30" fill="url(#${gid})" opacity="0.88"/><text x="70" y="48" text-anchor="middle" font-size="26">${e.icon}</text>
+      </svg>`;
+    }
+    if (card.category === 'Moon') {
+      return `<svg viewBox="0 0 140 80" xmlns="http://www.w3.org/2000/svg">
+        <defs><radialGradient id="${gid}" cx="30%" cy="30%" r="70%"><stop offset="0%" stop-color="#f8fafc"/><stop offset="60%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></radialGradient></defs>
+        ${stars}<circle cx="70" cy="40" r="20" fill="url(#${gid})"/><circle cx="62" cy="34" r="4" fill="rgba(0,0,0,0.22)"/><circle cx="77" cy="46" r="5" fill="rgba(0,0,0,0.22)"/>
+      </svg>`;
+    }
+    if (card.category === 'Special Ability') {
+      return `<svg viewBox="0 0 140 80" xmlns="http://www.w3.org/2000/svg">
+        ${stars}<path d="M20 65 Q70 10 120 20" stroke="${c1}" stroke-width="4" fill="none" stroke-linecap="round"/><polygon points="70,14 76,34 96,40 76,46 70,66 64,46 44,40 64,34" fill="${c3}" opacity="0.92"/>
+      </svg>`;
+    }
+    const hasRing = hash % 2 === 0 || card.name.includes('Saturn') || card.name.includes('Uranus') || card.name.includes('Ring');
+    return `<svg viewBox="0 0 140 80" xmlns="http://www.w3.org/2000/svg">
+      <defs><radialGradient id="${gid}" cx="35%" cy="35%" r="65%"><stop offset="0%" stop-color="${c3}"/><stop offset="50%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></radialGradient></defs>
+      ${stars}<circle cx="70" cy="40" r="23" fill="url(#${gid})"/>
+      ${hasRing ? `<ellipse class="unit-art-ring" cx="70" cy="40" rx="38" ry="10" fill="none" stroke="${c3}" stroke-width="3" opacity="0.75" transform="rotate(-14 70 40)"/>` : ''}
+    </svg>`;
+  }
+
+  /* =========================================================================
+     4. 260+ ACHIEVEMENTS SYSTEM
+     ========================================================================= */
+  function countOwnedByRarity(s, rarity) {
+    return Object.keys(s.collection).filter(id => CARD_MAP[id]?.rarity === rarity).length;
+  }
+
+  function buildAchievements() {
+    const list = [
+      { id: 'first_victory', name: 'First Victory', desc: 'Win your first battle.', icon: '🏆', reward: 100, check: s => s.stats.wins >= 1 },
+      { id: 'first_mythic', name: 'First Mythic', desc: 'Obtain your first Mythic card.', icon: '💎', reward: 200, check: s => countOwnedByRarity(s, 'Mythic') >= 1 },
+      { id: 'pack_collector', name: 'Pack Collector', desc: 'Open 5 cosmic card packs.', icon: '📦', reward: 150, check: s => s.stats.packsOpened >= 5 },
+      { id: 'legend_hunter', name: 'Legend Hunter', desc: 'Own at least 3 Legendary cards.', icon: '🌟', reward: 200, check: s => countOwnedByRarity(s, 'Legendary') >= 3 },
+      { id: 'solar_master', name: 'Solar Master', desc: 'Win 25 battles.', icon: '☀️', reward: 350, check: s => s.stats.wins >= 25 },
+      { id: 'galaxy_defender', name: 'Galaxy Defender', desc: 'Defeat Hard or Expert AI.', icon: '🛡️', reward: 300, check: s => s.stats.hardWins + s.stats.expertWins >= 1 },
+      { id: 'planet_conqueror', name: 'Planet Conqueror', desc: 'Play 30 Planet cards.', icon: '🪐', reward: 150, check: s => (s.stats.typesPlayed.Planet || 0) >= 30 },
+      { id: 'void_survivor', name: 'Void Survivor', desc: 'Defeat the Expert AI.', icon: '🕳️', reward: 500, check: s => s.stats.expertWins >= 1 },
+      { id: 'complete_solar', name: 'Complete Solar Set', desc: 'Own Sun, Earth, Mars, Jupiter & Saturn.', icon: '☀️', reward: 400, check: s => ['Sun', 'Earth', 'Mars', 'Jupiter', 'Saturn'].every(n => s.collection[CARD_BY_NAME[n]?.id] > 0) },
+      { id: 'complete_void', name: 'Complete Void Set', desc: 'Own Black Hole, Quasar Planet & Void Omega.', icon: '🕳️', reward: 500, check: s => ['Black Hole', 'Quasar Planet', 'Void Omega'].every(n => s.collection[CARD_BY_NAME[n]?.id] > 0) },
+      { id: 'legend_rank', name: 'Legend Rank', desc: 'Reach Legend Rank (1000+ Trophies).', icon: '👑', reward: 600, check: s => s.ranked.trophies >= 1000 },
+      { id: 'max_level', name: 'Max Level', desc: 'Reach Commander Level 50.', icon: '🎖️', reward: 1000, check: s => s.level >= 50 }
+    ];
+
+    [2, 3, 5, 10, 15, 20, 30, 40, 50, 75, 100, 150, 200, 300, 500].forEach(n => list.push({ id: `wins_${n}`, name: `${n} Wins`, desc: `Win ${n} total battles.`, icon: '⚔️', reward: 30 + Math.min(500, n * 2), check: s => s.stats.wins >= n }));
+    [1, 2, 3, 10, 15, 20, 30, 50, 75, 100, 150, 200].forEach(n => list.push({ id: `packs_${n}`, name: `Pack Opener ${n}`, desc: `Open ${n} card packs.`, icon: '🎁', reward: 25 + n * 2, check: s => s.stats.packsOpened >= n }));
+    [15, 30, 45, 60, 75, 90, 105, 120, 135, 150].forEach(n => list.push({ id: `col_${n}`, name: `Collector ${n}`, desc: `Discover ${n} unique cards.`, icon: '📚', reward: 40 + n * 2, check: s => Object.keys(s.collection).length >= n }));
+    [100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000].forEach(n => list.push({ id: `dmg_${n}`, name: `Damage Dealer ${n}`, desc: `Deal ${n} total battle damage.`, icon: '💥', reward: 30 + Math.min(400, Math.floor(n / 100)), check: s => s.stats.damageDealt >= n }));
+    [1, 5, 10, 25, 50, 100, 200, 500].forEach(n => list.push({ id: `crit_${n}`, name: `Critical Striker ${n}`, desc: `Land ${n} Critical Hits.`, icon: '⚡', reward: 30 + n, check: s => s.stats.crits >= n }));
+    [2, 3, 5, 7, 10, 15, 25].forEach(n => list.push({ id: `streak_${n}`, name: `Win Streak ${n}`, desc: `Reach a ${n}-game win streak.`, icon: '🔥', reward: 50 + n * 10, check: s => s.stats.bestStreak >= n }));
+    [1, 5, 10, 25, 50, 100, 250].forEach(n => list.push({ id: `ko_${n}`, name: `Knockout King ${n}`, desc: `Score ${n} Knockouts.`, icon: '💥', reward: 30 + n * 2, check: s => s.stats.knockouts >= n }));
+    [1, 5, 10, 25, 50, 100].forEach(n => list.push({ id: `evo_${n}`, name: `Evolutionist ${n}`, desc: `Evolve ${n} Planets in battle.`, icon: '🧬', reward: 35 + n * 3, check: s => s.stats.evolutions >= n }));
+    CARD_CATEGORIES.forEach(cat => [5, 15, 30, 60, 120, 250].forEach(n => list.push({ id: `cat_${cat}_${n}`, name: `${cat} Specialist ${n}`, desc: `Play ${n} ${cat} cards.`, icon: '✨', reward: 25 + n, check: s => (s.stats.typesPlayed[cat] || 0) >= n })));
+    [2, 5, 10, 15, 20, 25, 30, 40, 50].forEach(lv => list.push({ id: `lvl_${lv}`, name: `Commander Level ${lv}`, desc: `Reach account Level ${lv}.`, icon: '🎖️', reward: lv * 10, check: s => s.level >= lv }));
+    [1, 10, 18, 36, 54, 72, 90, 105].forEach(st => list.push({ id: `camp_${st}`, name: `Campaign Conqueror ${st}`, desc: `Clear ${st} Campaign stages.`, icon: '🗺️', reward: 40 + st * 4, check: s => s.campaign.cleared >= st }));
+    [1, 3, 5, 10, 25, 50].forEach(m => list.push({ id: `miss_${m}`, name: `Mission Ace ${m}`, desc: `Complete ${m} Daily Missions.`, icon: '📋', reward: 40 + m * 5, check: s => s.stats.missionsCompleted >= m }));
+    [100, 250, 450, 700, 1000, 1400].forEach(tr => list.push({ id: `trophy_${tr}`, name: `Ranked ${tr}`, desc: `Reach ${tr} Ranked Trophies.`, icon: '🏆', reward: 80 + Math.floor(tr / 5), check: s => s.ranked.bestTrophies >= tr }));
+    [10, 25, 50, 100, 250, 500, 1000].forEach(cp => list.push({ id: `cp_${cp}`, name: `Tactician ${cp}`, desc: `Play ${cp} total cards.`, icon: '🃏', reward: 20 + Math.floor(cp / 2), check: s => s.stats.cardsPlayed >= cp }));
+    [1, 5, 10, 25, 50, 100, 250].forEach(gp => list.push({ id: `gp_${gp}`, name: `Veteran ${gp}`, desc: `Complete ${gp} battles.`, icon: '🚀', reward: 20 + gp * 2, check: s => s.stats.gamesPlayed >= gp }));
+    [1, 3, 5, 10, 25].forEach(cr => list.push({ id: `craft_${cr}`, name: `Star Forger ${cr}`, desc: `Craft ${cr} cards.`, icon: '⚒️', reward: 40 + cr * 10, check: s => s.stats.cardsCrafted >= cr }));
+    [50, 150, 300, 600, 1200].forEach(sh => list.push({ id: `sh_${sh}`, name: `Shield Wall ${sh}`, desc: `Gain ${sh} total Shield.`, icon: '🛡️', reward: 30 + Math.floor(sh / 10), check: s => s.stats.shieldGained >= sh }));
+    [50, 150, 300, 600, 1200].forEach(hl => list.push({ id: `hl_${hl}`, name: `Solar Medic ${hl}`, desc: `Heal ${hl} total HP.`, icon: '💚', reward: 30 + Math.floor(hl / 10), check: s => s.stats.hpHealed >= hl }));
+    [2, 3, 5, 8, 12].forEach(my => list.push({ id: `my_${my}`, name: `Mythic Vault ${my}`, desc: `Own ${my} Mythic cards.`, icon: '💎', reward: 120 * my, check: s => countOwnedByRarity(s, 'Mythic') >= my }));
+
+    // Ensure 260+ cleanly
+    let pad = 1;
+    while (list.length < 262) {
+      const target = pad * 200;
+      list.push({ id: `shards_earned_${pad}`, name: `Cosmic Wealth ${pad}`, desc: `Accumulate ${target} Stardust.`, icon: '✨', reward: 50, check: s => s.shards >= target });
+      pad++;
+    }
+    return list;
+  }
+
+  const ACHIEVEMENTS = buildAchievements();
+
+  /* =========================================================================
+     5. SAVE STATE, LEVELING, DAILY MISSIONS & STARTER DECK
+     ========================================================================= */
+  function buildStarterDeckIds() {
+    const deck = [];
+    const pushByName = (name, count = 1) => {
+      const c = CARD_BY_NAME[name];
+      if (!c) return;
+      for (let i = 0; i < count; i++) deck.push(c.id);
+    };
+    pushByName('Asteroid', 3); pushByName('Proto-Rock', 2); pushByName('Gas Cloud', 2); pushByName('Ringed Dust', 2);
+    pushByName('Ice Shard', 2); pushByName('Proto Star', 1); pushByName('Mercury', 3); pushByName('Venus', 2); pushByName('Pluto', 1);
+    pushByName('Dwarf Planet', 2); pushByName('Planet Core', 2); pushByName('Earth', 1); pushByName('Mars Core', 1); pushByName('Mars', 1); pushByName('Sun', 1);
+    pushByName('Solar Energy', 6); pushByName('Plasma Energy', 2); pushByName('Stellar Energy', 2); pushByName('Lunar Energy', 2); pushByName('Cosmic Energy', 2);
+    pushByName('Moon', 3); pushByName('Phobos', 2); pushByName('Deimos', 2); pushByName('Europa', 2); pushByName('Titan', 1);
+    pushByName('Solar Flare', 2); pushByName('Meteor Strike', 2); pushByName('Nebula Shield', 2); pushByName('Stellar Recharge', 2); pushByName('Cosmic Mend', 2);
+    return deck.slice(0, 60);
+  }
+
+  function generateDailyMissions() {
+    const templates = [
+      { id: 'm_wins', label: 'Win 2 battles', key: 'wins', target: 2, rewardShards: 120, rewardPacks: 1 },
+      { id: 'm_moons', label: 'Use Moon cards 5 times', key: 'moons', target: 5, rewardShards: 90, rewardPacks: 0 },
+      { id: 'm_draw', label: 'Draw 20 cards in battle', key: 'draws', target: 20, rewardShards: 100, rewardPacks: 0 },
+      { id: 'm_energy', label: 'Play 10 Energy cards', key: 'energies', target: 10, rewardShards: 110, rewardPacks: 1 },
+      { id: 'm_ko', label: 'Score 4 Knockouts', key: 'kos', target: 4, rewardShards: 130, rewardPacks: 1 },
+      { id: 'm_evo', label: 'Evolve 2 Planets', key: 'evos', target: 2, rewardShards: 100, rewardPacks: 0 }
+    ];
+    const shuffled = [...templates].sort(() => Math.random() - 0.5).slice(0, 4);
+    return shuffled.map(m => ({ ...m, progress: 0, claimed: false }));
+  }
+
+  function createDefaultState() {
+    const starterDeck = buildStarterDeckIds();
+    const collection = {};
+    starterDeck.forEach(id => { collection[id] = (collection[id] || 0) + 1; });
+    CARD_CATALOG.filter(c => c.category === 'Energy').forEach(c => { collection[c.id] = Math.max(collection[c.id] || 0, 8); });
+    ['Jupiter', 'Saturn', 'Neptune', 'Quasar Planet', 'Black Hole', 'Nebula Dragon', 'Time Warp'].forEach(n => {
+      if (CARD_BY_NAME[n]) collection[CARD_BY_NAME[n].id] = Math.max(collection[CARD_BY_NAME[n].id] || 0, 1);
+    });
+
+    return {
+      profile: {
+        name: 'Commander Nova',
+        avatar: '🚀',
+        title: 'Star Cadet',
+        banner: 'Deep Space Indigo',
+        cardBack: 'nebula',
+        theme: 'solar-system',
+        cursorEffect: 'starlight',
+        planetEffect: 'ringed',
+        attackColor: '#fbbf24',
+        deckBox: 'Obsidian Core'
+      },
+      settings: { music: true, sfx: true, mute: false, musicVolume: 45, particles: 'high', batterySaver: false, shake: true },
+      level: 1,
+      xp: 0,
+      shards: 300,
+      packs: 3,
+      collection,
+      favorites: {},
+      recentCards: [],
+      decks: [
+        { id: 'deck_1', name: 'Solar Vanguard (60)', cards: starterDeck },
+        { id: 'deck_2', name: 'Custom Nebula', cards: starterDeck.slice(0, 40) }
+      ],
+      activeDeckId: 'deck_1',
+      campaign: { cleared: 0 },
+      ranked: { trophies: 0, bestTrophies: 0, season: 1 },
+      dailyMissions: generateDailyMissions(),
+      unlockedAchievements: {},
+      stats: {
+        gamesPlayed: 0, wins: 0, losses: 0, mediumWins: 0, hardWins: 0, expertWins: 0,
+        winStreak: 0, bestStreak: 0, damageDealt: 0, knockouts: 0, evolutions: 0,
+        shieldGained: 0, hpHealed: 0, crits: 0, cardsPlayed: 0, packsOpened: 0,
+        cardsCrafted: 0, customized: 0, missionsCompleted: 0, typesPlayed: {}
+      }
+    };
+  }
+
+  const PROFILES_KEY = 'solar_clash_profiles_v10';
+  const IDB_NAME = 'SolarClashLocalDB';
+  const IDB_STORE = 'saves';
+
+  let profileRegistry = {
+    activeId: 'p1',
+    profiles: [
+      { id: 'p1', name: 'Player 1' },
+      { id: 'p2', name: 'Player 2' },
+      { id: 'p3', name: 'Player 3' }
+    ]
+  };
+
+  function getActiveSaveKey() {
+    return `${SAVE_KEY}_${profileRegistry.activeId}`;
+  }
+
+  function idbWrite(key, value) {
+    try {
+      if (!window.indexedDB) return;
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+      };
+      req.onsuccess = () => {
+        try {
+          const db = req.result;
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(value, key);
+        } catch (e) {}
+      };
+    } catch (e) {}
+  }
+
+  function idbRead(key, cb) {
+    try {
+      if (!window.indexedDB) return cb(null);
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+      };
+      req.onsuccess = () => {
+        try {
+          const db = req.result;
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const getReq = tx.objectStore(IDB_STORE).get(key);
+          getReq.onsuccess = () => cb(getReq.result || null);
+          getReq.onerror = () => cb(null);
+        } catch (e) { cb(null); }
+      };
+      req.onerror = () => cb(null);
+    } catch (e) { cb(null); }
+  }
+
+  let state = createDefaultState();
+
+  function applyParsedState(parsed) {
+    const def = createDefaultState();
+    if (parsed && parsed.collection && parsed.decks) {
+      state = Object.assign(def, parsed);
+      state.profile = Object.assign(def.profile, parsed.profile || {});
+      state.settings = Object.assign(def.settings, parsed.settings || {});
+      state.stats = Object.assign(def.stats, parsed.stats || {});
+      state.stats.typesPlayed = parsed.stats?.typesPlayed || {};
+    } else {
+      state = def;
+    }
+    const activeMeta = profileRegistry.profiles.find(p => p.id === profileRegistry.activeId);
+    if (activeMeta && !parsed) state.profile.name = activeMeta.name;
+  }
+
+  function loadRegistry() {
+    try {
+      const raw = localStorage.getItem(PROFILES_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.profiles) && parsed.profiles.length > 0) {
+          profileRegistry = parsed;
+        }
+      }
+    } catch (e) {}
+  }
+
+  function saveRegistry() {
+    try { localStorage.setItem(PROFILES_KEY, JSON.stringify(profileRegistry)); } catch (e) {}
+    idbWrite(PROFILES_KEY, JSON.stringify(profileRegistry));
+  }
+
+  function loadSave() {
+    loadRegistry();
+    const key = getActiveSaveKey();
+    let loaded = null;
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw) loaded = JSON.parse(raw);
+    } catch (e) {}
+    applyParsedState(loaded);
+    if (!loaded) {
+      idbRead(key, (idbRaw) => {
+        if (idbRaw) {
+          try {
+            applyParsedState(typeof idbRaw === 'string' ? JSON.parse(idbRaw) : idbRaw);
+            applyVisualCustomizations();
+            renderMenuBanner();
+          } catch (e) {}
+        }
+      });
+    }
+  }
+
+  function saveGame(silent = true) {
+    const key = getActiveSaveKey();
+    const json = JSON.stringify(state);
+    try { localStorage.setItem(key, json); } catch (e) {}
+    idbWrite(key, json);
+    saveRegistry();
+    if (!silent) showToast('💾 Saved locally (LocalStorage + IndexedDB)!');
+  }
+
+  function switchLocalProfile(profileId) {
+    saveGame(true);
+    profileRegistry.activeId = profileId;
+    saveRegistry();
+    loadSave();
+    applyVisualCustomizations();
+    renderMenuBanner();
+    if (document.getElementById('screen-settings').classList.contains('active')) renderSettingsScreen();
+    if (document.getElementById('screen-profile').classList.contains('active')) renderProfileScreen();
+    const prof = profileRegistry.profiles.find(p => p.id === profileId);
+    showToast(`👤 Switched to ${prof?.name || profileId}!`);
+  }
+
+  function gainXP(amount) {
+    state.xp += amount;
+    let needed = state.level * 100;
+    while (state.xp >= needed && state.level < 50) {
+      state.xp -= needed;
+      state.level++;
+      state.shards += 75;
+      if (state.level % 2 === 0) state.packs++;
+      sfx.achievement();
+      showToast(`🎖️ LEVEL UP! Level ${state.level} (+75 ✨${state.level % 2 === 0 ? ' & +1 📦 Pack' : ''})`);
+      needed = state.level * 100;
+    }
+    saveGame(true);
+  }
+
+  function updateMissionProgress(key, amt = 1) {
+    let changed = false;
+    state.dailyMissions.forEach(m => {
+      if (!m.claimed && m.key === key && m.progress < m.target) {
+        m.progress = Math.min(m.target, m.progress + amt);
+        changed = true;
+      }
+    });
+    if (changed) saveGame(true);
+  }
+
+  function checkAchievements() {
+    let newly = 0;
+    ACHIEVEMENTS.forEach(ach => {
+      if (!state.unlockedAchievements[ach.id] && ach.check(state)) {
+        state.unlockedAchievements[ach.id] = Date.now();
+        state.shards += ach.reward;
+        newly++;
+        showToast(`🏆 ${ach.name} (+${ach.reward} ✨)`);
+        sfx.achievement();
+      }
+    });
+    if (newly > 0) saveGame(true);
+  }
+
+  function getRankInfo(trophies = state.ranked.trophies) {
+    let current = RANKS[0];
+    for (const r of RANKS) {
+      if (trophies >= r.min) current = r;
+    }
+    return current;
+  }
+
+  /* =========================================================================
+     6. WEB AUDIO API SOUND SYNTHESIZER
+     ========================================================================= */
+  const sfx = (() => {
+    let ctx = null, musicInt = null, step = 0;
+    const notes = [220, 261.63, 329.63, 392.00, 440, 392.00, 329.63, 293.66];
+    function ensureCtx() {
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) ctx = new AC();
+      }
+      if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+    }
+    function playTone(freq, dur, type = 'sine', vol = 0.12, slideTo = null) {
+      if (state.settings.mute || !state.settings.sfx) return;
+      ensureCtx(); if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now); osc.stop(now + dur);
+    }
+    function startMusic() {
+      if (musicInt) return;
+      musicInt = setInterval(() => {
+        if (state.settings.mute || !state.settings.music || !ctx || ctx.state !== 'running') return;
+        const vol = (state.settings.musicVolume / 100) * 0.04;
+        if (vol <= 0.001) return;
+        const now = ctx.currentTime, osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(notes[step % notes.length] * (step % 16 >= 8 ? 0.75 : 1), now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(vol, now + 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.75);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.8);
+        step++;
+      }, 650);
+    }
+    return {
+      unlock: () => { ensureCtx(); startMusic(); },
+      click: () => playTone(520, 0.05, 'sine', 0.08, 660),
+      draw: () => playTone(420, 0.08, 'triangle', 0.08, 560),
+      playCard: () => playTone(340, 0.14, 'triangle', 0.12, 580),
+      attack: () => playTone(260, 0.22, 'sawtooth', 0.14, 90),
+      crit: () => { playTone(620, 0.18, 'square', 0.14, 920); setTimeout(() => playTone(880, 0.2, 'sawtooth', 0.12, 320), 60); },
+      shield: () => playTone(440, 0.2, 'sine', 0.12, 660),
+      heal: () => { playTone(523, 0.14, 'sine', 0.1); setTimeout(() => playTone(659, 0.18, 'sine', 0.1), 80); },
+      flip: () => playTone(480, 0.1, 'triangle', 0.1, 760),
+      packOpen: () => { playTone(220, 0.3, 'sawtooth', 0.12, 660); setTimeout(() => playTone(880, 0.25, 'sine', 0.14, 1320), 220); },
+      evolve: () => { playTone(392, 0.14, 'triangle', 0.12, 784); setTimeout(() => playTone(784, 0.26, 'sine', 0.14, 1046), 110); },
+      victory: () => [523, 659, 784, 1046].forEach((n, i) => setTimeout(() => playTone(n, 0.24, 'triangle', 0.14), i * 110)),
+      defeat: () => [392, 349, 311, 261].forEach((n, i) => setTimeout(() => playTone(n, 0.26, 'sawtooth', 0.1), i * 140)),
+      achievement: () => [659, 880, 1174].forEach((n, i) => setTimeout(() => playTone(n, 0.2, 'sine', 0.12), i * 90))
+    };
+  })();
+  window.addEventListener('pointerdown', () => sfx.unlock(), { once: true });
+
+  /* =========================================================================
+     7. OBJECT-POOLED PARTICLE ENGINE & PARALLAX CANVAS (60-120 FPS)
+     ========================================================================= */
+  const bgCanvas = document.getElementById('bg-canvas');
+  const bgCtx = bgCanvas.getContext('2d');
+  const fxCanvas = document.getElementById('fx-canvas');
+  const fxCtx = fxCanvas.getContext('2d');
+
+  let stars = [], fxBeams = [], nebulaPhase = 0, lastFrameTime = 0;
+  const PARTICLE_POOL_SIZE = 280;
+  const particlePool = Array.from({ length: PARTICLE_POOL_SIZE }, () => ({ active: false, x: 0, y: 0, vx: 0, vy: 0, r: 2, life: 0, decay: 0.02, color: '#fff', gravity: 0 }));
+
+  function spawnParticles(x, y, color, count = 18) {
+    const mult = state.settings.particles === 'low' ? 0.45 : (state.settings.particles === 'ultra' ? 1.5 : 1);
+    let needed = Math.max(4, Math.floor(count * mult));
+    for (let i = 0; i < PARTICLE_POOL_SIZE && needed > 0; i++) {
+      const p = particlePool[i];
+      if (!p.active) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = Math.random() * 5 + 1.2;
+        p.active = true; p.x = x; p.y = y;
+        p.vx = Math.cos(ang) * spd; p.vy = Math.sin(ang) * spd;
+        p.r = Math.random() * 3.5 + 1.5; p.life = 1; p.decay = Math.random() * 0.024 + 0.016;
+        p.color = color; p.gravity = 0;
+        needed--;
+      }
+    }
+  }
+
+  function spawnConfetti() {
+    const colors = ['#fbbf24', '#ec4899', '#38bdf8', '#22c55e', '#a855f7'];
+    let count = 75;
+    for (let i = 0; i < PARTICLE_POOL_SIZE && count > 0; i++) {
+      const p = particlePool[i];
+      if (!p.active) {
+        p.active = true;
+        p.x = window.innerWidth * 0.5 + (Math.random() - 0.5) * 260;
+        p.y = window.innerHeight * 0.45;
+        p.vx = (Math.random() - 0.5) * 11; p.vy = Math.random() * -10 - 2;
+        p.r = Math.random() * 5 + 3; p.life = 1; p.decay = 0.012;
+        p.color = colors[count % colors.length]; p.gravity = 0.22;
+        count--;
+      }
+    }
+  }
+
+  function spawnBeam(x1, y1, x2, y2, color) { fxBeams.push({ x1, y1, x2, y2, color, life: 1 }); }
+
+  function resizeCanvases() {
+    bgCanvas.width = fxCanvas.width = window.innerWidth;
+    bgCanvas.height = fxCanvas.height = window.innerHeight;
+    initStars();
+  }
+
+  function initStars() {
+    const map = { low: 55, medium: 110, high: 190, ultra: 300 };
+    const count = map[state.settings.particles] || 180;
+    stars = Array.from({ length: count }, (_, i) => ({
+      x: Math.random() * bgCanvas.width,
+      y: Math.random() * bgCanvas.height,
+      layer: (i % 3) + 1,
+      r: (i % 3) * 0.6 + 0.5,
+      sp: ((i % 3) + 1) * 0.14,
+      twinkle: Math.random() * Math.PI * 2,
+      color: i % 7 === 0 ? '#bae6fd' : (i % 9 === 0 ? '#fde68a' : '#ffffff')
+    }));
+  }
+
+  window.addEventListener('pointermove', (e) => {
+    if (state.profile.cursorEffect === 'none' || Math.random() > 0.45) return;
+    const col = state.profile.cursorEffect === 'plasma' ? '#38bdf8' : (state.profile.cursorEffect === 'void' ? '#a855f7' : '#fde68a');
+    spawnParticles(e.clientX, e.clientY, col, 1);
+  });
+
+  function animateLoop(ts) {
+    requestAnimationFrame(animateLoop);
+    if (state.settings.batterySaver && ts - lastFrameTime < 32) return;
+    lastFrameTime = ts;
+
+    const w = bgCanvas.width, h = bgCanvas.height;
+    bgCtx.fillStyle = '#040612';
+    bgCtx.fillRect(0, 0, w, h);
+
+    nebulaPhase += 0.004;
+    const nx = w * (0.5 + Math.sin(nebulaPhase) * 0.15);
+    const ny = h * (0.45 + Math.cos(nebulaPhase * 0.8) * 0.12);
+    const neb = bgCtx.createRadialGradient(nx, ny, 30, nx, ny, Math.max(w, h) * 0.55);
+    neb.addColorStop(0, 'rgba(99, 102, 241, 0.15)');
+    neb.addColorStop(0.5, 'rgba(168, 85, 247, 0.08)');
+    neb.addColorStop(1, 'rgba(4, 6, 18, 0)');
+    bgCtx.fillStyle = neb;
+    bgCtx.fillRect(0, 0, w, h);
+
+    for (let i = 0; i < stars.length; i++) {
+      const s = stars[i];
+      s.y += s.sp;
+      if (s.y > h) { s.y = 0; s.x = Math.random() * w; }
+      s.twinkle += 0.04;
+      bgCtx.globalAlpha = 0.45 + Math.sin(s.twinkle) * 0.45;
+      bgCtx.fillStyle = s.color;
+      bgCtx.beginPath();
+      bgCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      bgCtx.fill();
+    }
+    bgCtx.globalAlpha = 1;
+
+    fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+    for (let i = fxBeams.length - 1; i >= 0; i--) {
+      const b = fxBeams[i];
+      fxCtx.save();
+      fxCtx.globalAlpha = b.life;
+      fxCtx.strokeStyle = b.color;
+      fxCtx.lineWidth = 6 * b.life;
+      fxCtx.shadowBlur = 18;
+      fxCtx.shadowColor = b.color;
+      fxCtx.beginPath();
+      fxCtx.moveTo(b.x1, b.y1);
+      fxCtx.lineTo(b.x2, b.y2);
+      fxCtx.stroke();
+      fxCtx.restore();
+      b.life -= 0.07;
+      if (b.life <= 0) fxBeams.splice(i, 1);
+    }
+
+    for (let i = 0; i < PARTICLE_POOL_SIZE; i++) {
+      const p = particlePool[i];
+      if (!p.active) continue;
+      p.x += p.vx; p.y += p.vy;
+      if (p.gravity) p.vy += p.gravity;
+      p.life -= p.decay;
+      if (p.life <= 0) { p.active = false; continue; }
+      fxCtx.globalAlpha = Math.max(0, p.life);
+      fxCtx.fillStyle = p.color;
+      fxCtx.beginPath();
+      fxCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      fxCtx.fill();
+    }
+    fxCtx.globalAlpha = 1;
+  }
+
+  /* =========================================================================
+     8. UI HELPERS, CARD INSPECTION (HOLD/CLICK), & NAVIGATION
+     ========================================================================= */
+  let customReturnScreen = 'menu';
+
+  function showScreen(name) {
+    document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+    document.getElementById('screen-' + name).classList.add('active');
+    if (name === 'menu') renderMenuBanner();
+    if (name === 'setup') renderSetupScreen();
+    if (name === 'campaign') renderCampaignScreen();
+    if (name === 'ranked') renderRankedScreen();
+    if (name === 'missions') renderMissionsScreen();
+    if (name === 'profile') renderProfileScreen();
+    if (name === 'deck') renderDeckBuilder();
+    if (name === 'collection') renderCollectionScreen();
+    if (name === 'custom') renderCustomScreen();
+    if (name === 'settings') renderSettingsScreen();
+  }
+
+  function showToast(msg) {
+    const c = document.getElementById('toast-container');
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.textContent = msg;
+    c.appendChild(t);
+    setTimeout(() => t.remove(), 3400);
+  }
+
+  function floatNumber(el, text, color = '#fbbf24') {
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const div = document.createElement('div');
+    div.className = 'float-num';
+    div.style.left = (rect.left + rect.width / 2) + 'px';
+    div.style.top = (rect.top + rect.height / 2) + 'px';
+    div.style.color = color;
+    div.textContent = text;
+    document.body.appendChild(div);
+    setTimeout(() => div.remove(), 1100);
+  }
+
+  function triggerShake() {
+    if (!state.settings.shake) return;
+    const arena = document.getElementById('battle-arena');
+    arena.classList.remove('shake');
+    void arena.offsetWidth;
+    arena.classList.add('shake');
+  }
+
+  function formatCostIcons(costObj) {
+    return Object.entries(costObj).map(([k, n]) => `${ENERGY_TYPES[k]?.icon || '⚡'}x${n}`).join(' ');
+  }
+
+  function getEvolutionChain(card) {
+    let chain = [card];
+    let curr = card;
+    while (curr.evolvesFrom && CARD_BY_NAME[curr.evolvesFrom]) {
+      curr = CARD_BY_NAME[curr.evolvesFrom];
+      chain.unshift(curr);
+    }
+    curr = card;
+    let next = CARD_CATALOG.find(c => c.evolvesFrom === curr.name);
+    while (next) {
+      chain.push(next);
+      curr = next;
+      next = CARD_CATALOG.find(c => c.evolvesFrom === curr.name);
+    }
+    return chain;
+  }
+
+  function openCardInspectModal(card) {
+    sfx.click();
+    const owned = state.collection[card.id] || 0;
+    const cost = RARITY_CRAFT_COST[card.rarity];
+    const chain = (card.category === 'Planet' || card.category === 'Evolution') ? getEvolutionChain(card) : [];
+
+    document.getElementById('generic-modal-title').textContent = `🔍 ${card.name} — ${card.rarity} ${card.category}`;
+    const body = document.getElementById('generic-modal-body');
+    const atkHtml = (card.attacks && card.attacks.length)
+      ? card.attacks.map(a => `<div style="margin-top:4px;">⚔️ <strong>${a.name}</strong>: ${a.dmg} Damage (${formatCostIcons(a.cost)})</div>`).join('')
+      : `<div style="margin-top:4px;">${card.desc}</div>`;
+
+    const evoHtml = chain.length > 1
+      ? `<div style="margin-top:8px;"><strong>Evolution Tree:</strong><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px;">${chain.map(c => `<span class="stat-pill" style="border-color:${c.id === card.id ? 'var(--accent-gold)' : 'rgba(255,255,255,0.15)'};">${c.name}</span>`).join(' → ')}</div></div>`
+      : '';
+
+    body.innerHTML = `
+      <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center;">
+        <div id="inspect-card-slot" style="transform:scale(1.06);"></div>
+        <div style="flex:1;min-width:230px;display:flex;flex-direction:column;gap:6px;">
+          <div style="font-style:italic;color:#bae6fd;font-size:13px;">"${card.lore}"</div>
+          <div><strong>Owned Copies:</strong> ${owned} | <strong>Rarity:</strong> <span style="color:${RARITY_COLORS[card.rarity]};font-weight:800;">${card.rarity}</span></div>
+          ${card.hp ? `<div><strong>Base HP:</strong> ${card.hp} ❤️ | <strong>Stage:</strong> ${card.stage}</div>` : ''}
+          <div><strong>Abilities / Attacks:</strong>${atkHtml}</div>
+          ${evoHtml}
+          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+            <button class="btn btn-gold" id="btn-craft-card">⚒️ Craft Copy (${cost} ✨)</button>
+            <button class="btn" id="btn-fav-card">${state.favorites[card.id] ? '⭐ Favorited' : '☆ Favorite'}</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.getElementById('inspect-card-slot').appendChild(createCardElement(card, { ownedCount: owned }));
+    document.getElementById('btn-craft-card').addEventListener('click', () => {
+      if (state.shards < cost) return showToast('Not enough Stardust!');
+      state.shards -= cost;
+      state.collection[card.id] = (state.collection[card.id] || 0) + 1;
+      state.recentCards.unshift(card.id);
+      state.stats.cardsCrafted++;
+      sfx.achievement();
+      saveGame(true);
+      checkAchievements();
+      openCardInspectModal(card);
+      if (document.getElementById('screen-collection').classList.contains('active')) renderCollectionScreen();
+      showToast(`✨ Crafted ${card.name}!`);
+    });
+    document.getElementById('btn-fav-card').addEventListener('click', () => {
+      state.favorites[card.id] = !state.favorites[card.id];
+      saveGame(true);
+      openCardInspectModal(card);
+      if (document.getElementById('screen-collection').classList.contains('active')) renderCollectionScreen();
+    });
+    document.getElementById('modal-generic').classList.add('open');
+  }
+
+  function createCardElement(card, { compact = false, ownedCount = null, draggable = false, showFav = false, onClick = null } = {}) {
+    const el = document.createElement('div');
+    el.className = `card rarity-${card.rarity}${compact ? ' compact' : ''}${ownedCount === 0 ? ' unowned' : ''}`;
+    if (draggable) el.draggable = true;
+
+    const rColor = RARITY_COLORS[card.rarity];
+    let topBadge = '';
+    if (card.category === 'Planet' || card.category === 'Evolution') topBadge = `<div class="card-hp-pill">HP ${card.hp}</div>`;
+    else if (card.category === 'Energy') topBadge = `<div class="card-hp-pill" style="border-color:#fbbf24;color:#fde047;">${ENERGY_TYPES[card.energyKey].icon}</div>`;
+
+    let bodyDesc = card.desc;
+    let footerHTML = `<span>${card.category}</span><span>Support</span>`;
+    if (card.attacks && card.attacks.length > 0) {
+      bodyDesc = card.attacks.map(a => `<div><strong>${a.name}</strong> (${a.dmg}) ${formatCostIcons(a.cost)}</div>`).join('');
+      footerHTML = `<span>${card.stage || 'Base'}</span><span>${ENERGY_TYPES[card.energyType]?.icon || ''} ${card.energyType}</span>`;
+    }
+
+    el.innerHTML = `
+      <div class="card-top"><div class="card-name" title="${card.name}">${card.name}</div>${topBadge}</div>
+      <div class="card-art">${renderCardArtSVG(card)}</div>
+      <div class="card-meta"><span>${card.category}</span><span class="card-rarity-tag" style="background:${rColor};color:${card.rarity === 'Legendary' ? '#111' : '#fff'}">${card.rarity}</span></div>
+      <div class="card-desc">${bodyDesc}</div>
+      <div class="card-stats">${footerHTML}</div>
+      ${ownedCount !== null && ownedCount > 0 ? `<div class="card-count-badge">x${ownedCount}</div>` : ''}
+      ${showFav ? `<button class="card-fav-btn" title="Favorite">${state.favorites[card.id] ? '⭐' : '☆'}</button>` : ''}
+    `;
+
+    if (showFav) {
+      el.querySelector('.card-fav-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.favorites[card.id] = !state.favorites[card.id];
+        saveGame(true);
+        renderCollectionScreen();
+      });
+    }
+
+    // Hold-to-Inspect (450ms) + Click support
+    let holdTimer = null, didHold = false;
+    el.addEventListener('pointerdown', () => {
+      didHold = false;
+      holdTimer = setTimeout(() => { didHold = true; openCardInspectModal(card); }, 450);
+    });
+    const clearHold = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } };
+    el.addEventListener('pointerup', clearHold);
+    el.addEventListener('pointerleave', clearHold);
+    el.addEventListener('click', () => { if (!didHold && onClick) onClick(card, el); });
+    return el;
+  }
+
+  /* =========================================================================
+     9. MENU, CAMPAIGN (105 STAGES), RANKED, MISSIONS & PROFILE
+     ========================================================================= */
+  let selectedDifficulty = 'Easy';
+  let activeBattleMode = 'quick'; // 'quick' | 'campaign' | 'ranked'
+  let activeCampaignStage = 1;
+  let selectedCampaignSector = 0;
+
+  function renderMenuBanner() {
+    const discovered = Object.keys(state.collection).length;
+    const pct = Math.round((discovered / CARD_CATALOG.length) * 100);
+    const rank = getRankInfo();
+    document.getElementById('menu-rank-sub').textContent = `${rank.icon} ${rank.name} • ${state.ranked.trophies} Trophies`;
+    document.getElementById('menu-player-banner').innerHTML = `
+      <div class="avatar-badge">${state.profile.avatar}</div>
+      <div style="text-align:left;">
+        <div style="font-weight:800;font-size:15px;">${state.profile.name} <span style="font-size:11px;color:var(--accent-gold);">[${state.profile.title}]</span></div>
+        <div style="font-size:12px;color:var(--text-muted);">Lv.${state.level} (${state.xp}/${state.level*100} XP) • ${rank.icon} ${rank.name}</div>
+      </div>
+      <div class="stat-pill">✨ ${state.shards} Stardust</div>
+      <div class="stat-pill">📦 ${state.packs} Packs</div>
+      <div class="stat-pill">🌌 ${pct}% Cards</div>
+    `;
+  }
+
+  function renderCampaignScreen() {
+    document.getElementById('camp-progress-pill').textContent = `Cleared: ${state.campaign.cleared} / 105`;
+    const tabs = document.getElementById('camp-sector-tabs');
+    tabs.innerHTML = CAMPAIGN_SECTORS.map(s => `<button class="tab-btn ${selectedCampaignSector === s.id ? 'active' : ''}" data-sec="${s.id}">${s.avatar} ${s.name.split(':')[0]}</button>`).join('');
+    tabs.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { selectedCampaignSector = Number(b.dataset.sec); renderCampaignScreen(); }));
+
+    const sec = CAMPAIGN_SECTORS[selectedCampaignSector];
+    document.getElementById('camp-boss-banner').innerHTML = `
+      <div class="custom-card" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;">
+        <div><strong>${sec.avatar} ${sec.name} — Boss: ${sec.boss}</strong><div style="font-size:12px;color:var(--text-muted);">"${sec.quote}" (${sec.diff} AI)</div></div>
+        <span class="stat-pill">Arena: ${sec.theme}</span>
+      </div>
+    `;
+
+    let baseStage = 1;
+    for (let i = 0; i < sec.id; i++) baseStage += CAMPAIGN_SECTORS[i].stages;
+    const grid = document.getElementById('camp-stages-grid');
+    grid.innerHTML = '';
+    for (let i = 0; i < sec.stages; i++) {
+      const stageNum = baseStage + i;
+      const unlocked = stageNum <= state.campaign.cleared + 1;
+      const cleared = stageNum <= state.campaign.cleared;
+      const isBoss = i === sec.stages - 1;
+      const card = document.createElement('button');
+      card.className = `btn ${isBoss ? 'btn-purple' : (cleared ? 'btn-success' : 'btn-primary')}`;
+      card.disabled = !unlocked;
+      card.style.flexDirection = 'column';
+      card.innerHTML = `<span>${isBoss ? '👑 BOSS ' : ''}Stage ${stageNum}</span><span style="font-size:10px;opacity:0.85;">${cleared ? '✅ Cleared' : (unlocked ? '▶ Play' : '🔒 Locked')}</span>`;
+      card.addEventListener('click', () => {
+        activeBattleMode = 'campaign';
+        activeCampaignStage = stageNum;
+        selectedDifficulty = sec.diff;
+        state.profile.theme = sec.theme;
+        startBattle(sec.boss);
+      });
+      grid.appendChild(card);
+    }
+  }
+
+  function renderRankedScreen() {
+    const r = getRankInfo();
+    document.getElementById('ranked-overview').innerHTML = `
+      <div style="font-size:48px;">${r.icon}</div>
+      <h2 style="color:var(--accent-gold);">${r.name}</h2>
+      <p style="color:var(--text-muted);">Trophies: <strong>${state.ranked.trophies}</strong> (Best: ${state.ranked.bestTrophies}) • Season ${state.ranked.season}</p>
+    `;
+    document.getElementById('ranked-ladder').innerHTML = RANKS.map(rk => `
+      <div class="custom-card" style="text-align:center;border-color:${rk.name === r.name ? 'var(--accent-gold)' : 'rgba(255,255,255,0.12)'};">
+        <div style="font-size:22px;">${rk.icon}</div>
+        <strong style="font-size:12px;">${rk.name}</strong>
+        <span style="font-size:10px;color:var(--text-muted);">${rk.min}+ 🏆</span>
+      </div>
+    `).join('');
+  }
+
+  document.getElementById('btn-start-ranked').addEventListener('click', () => {
+    activeBattleMode = 'ranked';
+    selectedDifficulty = state.ranked.trophies >= 700 ? 'Expert' : (state.ranked.trophies >= 250 ? 'Hard' : 'Medium');
+    startBattle('Ranked Challenger');
+  });
+
+  function renderMissionsScreen() {
+    const list = document.getElementById('missions-list');
+    list.innerHTML = '';
+    state.dailyMissions.forEach((m, idx) => {
+      const done = m.progress >= m.target;
+      const card = document.createElement('div');
+      card.className = 'custom-card';
+      card.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>${m.label}</strong>
+          <span class="stat-pill">${m.progress} / ${m.target}</span>
+        </div>
+        <div class="hp-bar-wrap"><div class="hp-bar-fill" style="width:${(m.progress/m.target)*100}%;"></div></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">
+          <span style="font-size:12px;color:var(--accent-gold);">Reward: +${m.rewardShards} ✨${m.rewardPacks ? ` + ${m.rewardPacks} 📦` : ''}</span>
+          <button class="btn btn-sm ${done && !m.claimed ? 'btn-gold' : ''}" ${!done || m.claimed ? 'disabled' : ''} data-midx="${idx}">
+            ${m.claimed ? '✅ Claimed' : (done ? '🎁 Claim' : 'In Progress')}
+          </button>
+        </div>
+      `;
+      card.querySelector('button').addEventListener('click', () => {
+        if (!done || m.claimed) return;
+        m.claimed = true;
+        state.shards += m.rewardShards;
+        state.packs += m.rewardPacks;
+        state.stats.missionsCompleted++;
+        gainXP(40);
+        sfx.achievement();
+        saveGame(true);
+        checkAchievements();
+        renderMissionsScreen();
+        showToast(`🎁 Mission Claimed! +${m.rewardShards} ✨`);
+      });
+      list.appendChild(card);
+    });
+  }
+  document.getElementById('btn-refresh-missions').addEventListener('click', () => {
+    state.dailyMissions = generateDailyMissions();
+    saveGame(true);
+    renderMissionsScreen();
+    showToast('📋 Daily Missions refreshed!');
+  });
+
+  function renderProfileScreen() {
+    const r = getRankInfo();
+    const pct = Math.round((Object.keys(state.collection).length / CARD_CATALOG.length) * 100);
+    document.getElementById('profile-hero-card').innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <div class="avatar-badge" style="width:60px;height:60px;font-size:30px;">${state.profile.avatar}</div>
+          <div>
+            <h2 style="font-size:20px;">${state.profile.name}</h2>
+            <div style="font-size:12.5px;color:var(--accent-gold);">${state.profile.title} • Banner: ${state.profile.banner}</div>
+            <div style="font-size:12px;color:var(--text-muted);">Level ${state.level} (${state.xp}/${state.level*100} XP) • ${r.icon} ${r.name} (${state.ranked.trophies} 🏆)</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <span class="stat-pill">🏆 Wins: ${state.stats.wins}</span>
+          <span class="stat-pill">🌌 Collection: ${pct}%</span>
+          <span class="stat-pill">🎖️ Feats: ${Object.keys(state.unlockedAchievements).length}/${ACHIEVEMENTS.length}</span>
+        </div>
+      </div>
+    `;
+    renderAchievementsTab();
+    renderStatsTab();
+  }
+
+  function renderAchievementsTab() {
+    const q = document.getElementById('ach-search').value.trim().toLowerCase();
+    const unlocked = Object.keys(state.unlockedAchievements).length;
+    document.getElementById('ach-progress-pill').textContent = `${unlocked} / ${ACHIEVEMENTS.length} Unlocked`;
+    const listEl = document.getElementById('ach-list');
+    listEl.innerHTML = '';
+    ACHIEVEMENTS.filter(a => !q || a.name.toLowerCase().includes(q) || a.desc.toLowerCase().includes(q)).slice(0, 120).forEach(a => {
+      const ok = Boolean(state.unlockedAchievements[a.id]);
+      const card = document.createElement('div');
+      card.className = 'custom-card';
+      card.style.borderColor = ok ? 'var(--accent-gold)' : 'rgba(148,163,184,0.2)';
+      card.style.opacity = ok ? '1' : '0.62';
+      card.innerHTML = `<div style="display:flex;justify-content:space-between;"><strong>${a.icon} ${a.name}</strong><span style="font-size:11px;color:${ok ? 'var(--accent-gold)' : 'var(--text-muted)'};">${ok ? '✅' : `+${a.reward}✨`}</span></div><div style="font-size:12px;color:var(--text-muted);">${a.desc}</div>`;
+      listEl.appendChild(card);
+    });
+  }
+
+  function renderStatsTab() {
+    const s = state.stats;
+    document.getElementById('stats-grid').innerHTML = [
+      ['Wins', s.wins], ['Games Played', s.gamesPlayed], ['Knockouts', s.knockouts], ['Evolutions', s.evolutions],
+      ['Damage Dealt', s.damageDealt], ['Critical Hits', s.crits], ['Packs Opened', s.packsOpened], ['Best Streak', s.bestStreak]
+    ].map(r => `<div class="custom-card"><div style="font-size:12px;color:var(--text-muted);">${r[0]}</div><div style="font-size:22px;font-weight:800;color:var(--accent-primary);">${r[1]}</div></div>`).join('');
+  }
+
+  document.querySelectorAll('#prof-tabs .tab-btn').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#prof-tabs .tab-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    document.getElementById('prof-tab-ach').style.display = b.dataset.tab === 'ach' ? 'flex' : 'none';
+    document.getElementById('prof-tab-stats').style.display = b.dataset.tab === 'stats' ? 'flex' : 'none';
+  }));
+  document.getElementById('ach-search').addEventListener('input', renderAchievementsTab);
+
+  /* =========================================================================
+     10. DECK BUILDER WITH ANALYTICS, ENERGY CURVE & WARNINGS
+     ========================================================================= */
+  function getActiveDeck() { return state.decks.find(d => d.id === state.activeDeckId) || state.decks[0]; }
+
+  function renderSetupScreen() {
+    const DIFF_INFO = { Easy: 'Cadet AI: Basic Planets & Energy.', Medium: 'Voyager AI: Uses Special Cards & Retreats.', Hard: 'Admiral AI: Evolves Planets & Combos.', Expert: 'Void Overlord AI: Apex Mythics & Optimal Play.' };
+    document.getElementById('diff-desc').textContent = DIFF_INFO[selectedDifficulty];
+    const sel = document.getElementById('setup-deck-select');
+    sel.innerHTML = state.decks.map(d => `<option value="${d.id}" ${d.id === state.activeDeckId ? 'selected' : ''}>${d.name} (${d.cards.length}/60)</option>`).join('');
+    const active = getActiveDeck();
+    document.getElementById('setup-deck-status').innerHTML = active.cards.length === 60
+      ? `<span style="color:var(--accent-green);">✅ Deck ready (60/60 cards).</span>`
+      : `<span style="color:var(--accent-gold);">⚠️ ${active.cards.length}/60 cards. Auto-filled on launch if needed.</span>`;
+  }
+  document.querySelectorAll('#difficulty-selector .tab-btn').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#difficulty-selector .tab-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active'); selectedDifficulty = b.dataset.diff; renderSetupScreen();
+  }));
+  document.getElementById('setup-deck-select').addEventListener('change', e => { state.activeDeckId = e.target.value; saveGame(true); renderSetupScreen(); });
+
+  function addCardToDeck(cardId) {
+    const deck = getActiveDeck(), card = CARD_MAP[cardId], owned = state.collection[cardId] || 0;
+    const inDeck = deck.cards.filter(id => id === cardId).length;
+    if (owned === 0) return showToast('Card not owned!');
+    if (deck.cards.length >= 60) return showToast('Deck is full (60/60)!');
+    if (card.category !== 'Energy') {
+      const maxAllowed = card.rarity === 'Mythic' ? 1 : 4;
+      if (inDeck >= maxAllowed) return showToast(`Max ${maxAllowed} copy allowed!`);
+      if (inDeck >= owned) return showToast(`Only ${owned} owned!`);
+    }
+    deck.cards.push(cardId);
+    sfx.playCard(); saveGame(true); checkAchievements(); renderDeckBuilder();
+  }
+
+  function removeCardFromDeck(cardId) {
+    const deck = getActiveDeck(), idx = deck.cards.indexOf(cardId);
+    if (idx !== -1) { deck.cards.splice(idx, 1); sfx.click(); saveGame(true); renderDeckBuilder(); }
+  }
+
+  function renderDeckBuilder() {
+    document.getElementById('deck-select').innerHTML = state.decks.map(d => `<option value="${d.id}" ${d.id === state.activeDeckId ? 'selected' : ''}>${d.name}</option>`).join('');
+    const search = document.getElementById('deck-search').value.trim().toLowerCase();
+    const fType = document.getElementById('deck-filter-type').value;
+    const fRarity = document.getElementById('deck-filter-rarity').value;
+
+    const poolGrid = document.getElementById('deck-pool-grid');
+    poolGrid.innerHTML = '';
+    CARD_CATALOG.filter(c => (state.collection[c.id] || 0) > 0 && (fType === 'All' || c.category === fType) && (fRarity === 'All' || c.rarity === fRarity) && (!search || c.name.toLowerCase().includes(search) || c.desc.toLowerCase().includes(search)))
+      .slice(0, 120).forEach(card => {
+        const el = createCardElement(card, { ownedCount: state.collection[card.id], draggable: true, onClick: () => addCardToDeck(card.id) });
+        el.addEventListener('dragstart', e => e.dataTransfer.setData('text/plain', 'add:' + card.id));
+        poolGrid.appendChild(el);
+      });
+
+    const deck = getActiveDeck();
+    document.getElementById('deck-count-label').textContent = `Deck: ${deck.cards.length} / 60`;
+    document.getElementById('deck-valid-badge').textContent = deck.cards.length === 60 ? '✅ Ready' : `Need ${60 - deck.cards.length}`;
+    document.getElementById('deck-valid-badge').style.color = deck.cards.length === 60 ? 'var(--accent-green)' : 'var(--accent-gold)';
+
+    // Deck Analytics: Energy Curve, Average Cost, Type & Rarity Distribution, Warnings
+    const cats = { Planet: 0, Energy: 0, Moon: 0, 'Special Ability': 0, Evolution: 0 };
+    const curve = { 1: 0, 2: 0, 3: 0, 4: 0 };
+    let totalCost = 0, atkCount = 0;
+    deck.cards.forEach(id => {
+      const c = CARD_MAP[id]; if (!c) return;
+      cats[c.category] = (cats[c.category] || 0) + 1;
+      if (c.attacks?.length) {
+        c.attacks.forEach(a => {
+          const cst = Math.min(4, Object.values(a.cost).reduce((x, y) => x + y, 0));
+          curve[cst]++; totalCost += cst; atkCount++;
+        });
+      }
+    });
+    const avgCost = atkCount ? (totalCost / atkCount).toFixed(1) : '0.0';
+    const maxCurve = Math.max(1, ...Object.values(curve));
+
+    document.getElementById('deck-analytics-box').innerHTML = `
+      <div style="display:flex;justify-content:space-between;">
+        <span>P:${cats.Planet} E:${cats.Energy} M:${cats.Moon} S:${cats['Special Ability']} Ev:${cats.Evolution}</span>
+        <span style="color:var(--accent-primary);font-weight:700;">Avg Cost: ${avgCost}⚡</span>
+      </div>
+      <div class="curve-bars">
+        ${[1, 2, 3, 4].map(n => `<div class="curve-bar-col"><div class="curve-bar-fill" style="height:${Math.round((curve[n]/maxCurve)*100)}%;"></div><span>${n}${n===4?'+':''}⚡</span></div>`).join('')}
+      </div>
+    `;
+
+    const warnings = [];
+    if (cats.Planet < 12) warnings.push('Not enough Base Planets (recommend 14+).');
+    if (cats.Energy < 10) warnings.push('Too few Energy cards (recommend 12+).');
+    if (Number(avgCost) > 2.4) warnings.push('Too many expensive attacks (high Avg Cost).');
+    document.getElementById('deck-warnings-box').innerHTML = warnings.map(w => `<div class="deck-warning">⚠️ ${w}</div>`).join('');
+
+    const dropzone = document.getElementById('deck-dropzone');
+    dropzone.innerHTML = '';
+    const counts = {};
+    deck.cards.forEach(id => { counts[id] = (counts[id] || 0) + 1; });
+    Object.entries(counts).sort((a, b) => CARD_MAP[a[0]].category.localeCompare(CARD_MAP[b[0]].category)).forEach(([id, count]) => {
+      const c = CARD_MAP[id];
+      const row = document.createElement('div');
+      row.className = 'deck-row';
+      row.style.borderLeftColor = RARITY_COLORS[c.rarity];
+      row.innerHTML = `<span><strong>[${c.category[0]}]</strong> ${c.name}</span><span style="color:var(--accent-primary);font-weight:800;">x${count} ✕</span>`;
+      row.addEventListener('click', () => removeCardFromDeck(id));
+      dropzone.appendChild(row);
+    });
+  }
+
+  const dz = document.getElementById('deck-dropzone');
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+  dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag-over'); const d = e.dataTransfer.getData('text/plain'); if (d.startsWith('add:')) addCardToDeck(d.slice(4)); });
+  ['deck-search', 'deck-filter-type', 'deck-filter-rarity'].forEach(id => document.getElementById(id).addEventListener('input', renderDeckBuilder));
+  document.getElementById('deck-select').addEventListener('change', e => { state.activeDeckId = e.target.value; saveGame(true); renderDeckBuilder(); });
+  document.getElementById('btn-new-deck').addEventListener('click', () => { const id = 'deck_' + Date.now(); state.decks.push({ id, name: `Cosmic Deck ${state.decks.length + 1}`, cards: [] }); state.activeDeckId = id; saveGame(true); renderDeckBuilder(); });
+  document.getElementById('btn-auto-deck').addEventListener('click', () => { const d = getActiveDeck(), st = buildStarterDeckIds(); let i = 0; while (d.cards.length < 60 && i < 200) { d.cards.push(st[i % st.length]); i++; } saveGame(true); checkAchievements(); renderDeckBuilder(); });
+  document.getElementById('btn-clear-deck').addEventListener('click', () => { getActiveDeck().cards = []; saveGame(true); renderDeckBuilder(); });
+
+  /* =========================================================================
+     11. COLLECTION & UPGRADED PACK OPENING (SHAKE + EXPLOSION + MYTHIC ZOOM)
+     ========================================================================= */
+  function renderCollectionScreen() {
+    const discovered = Object.keys(state.collection).length;
+    document.getElementById('col-discovery-pill').textContent = `${discovered}/${CARD_CATALOG.length} (${Math.round((discovered/CARD_CATALOG.length)*100)}%)`;
+    document.getElementById('col-shards-pill').textContent = `✨ ${state.shards}`;
+    document.getElementById('col-packs-pill').textContent = `📦 ${state.packs}`;
+
+    const q = document.getElementById('col-search').value.trim().toLowerCase();
+    const fType = document.getElementById('col-filter-type').value;
+    const fRarity = document.getElementById('col-filter-rarity').value;
+    const fOwned = document.getElementById('col-filter-owned').value;
+    const sortBy = document.getElementById('col-sort').value;
+
+    let list = CARD_CATALOG.filter(c => {
+      const owned = state.collection[c.id] || 0;
+      if (fType !== 'All' && c.category !== fType) return false;
+      if (fRarity !== 'All' && c.rarity !== fRarity) return false;
+      if (fOwned === 'Owned' && owned === 0) return false;
+      if (fOwned === 'Unowned' && owned > 0) return false;
+      if (fOwned === 'Favorites' && !state.favorites[c.id]) return false;
+      if (fOwned === 'Recent' && !state.recentCards.includes(c.id)) return false;
+      if (q && !c.name.toLowerCase().includes(q) && !c.desc.toLowerCase().includes(q) && !c.lore.toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    if (sortBy === 'rarity') list.sort((a, b) => RARITIES.indexOf(b.rarity) - RARITIES.indexOf(a.rarity));
+    else if (sortBy === 'hp') list.sort((a, b) => (b.hp || 0) - (a.hp || 0));
+    else if (sortBy === 'name') list.sort((a, b) => a.name.localeCompare(b.name));
+
+    const grid = document.getElementById('col-grid');
+    grid.innerHTML = '';
+    list.forEach(c => grid.appendChild(createCardElement(c, { ownedCount: state.collection[c.id] || 0, showFav: true, onClick: () => openCardInspectModal(c) })));
+  }
+  ['col-search', 'col-filter-type', 'col-filter-rarity', 'col-filter-owned', 'col-sort'].forEach(id => document.getElementById(id).addEventListener('input', renderCollectionScreen));
+
+  function rollRarity(minRare = false) {
+    const r = Math.random() * 100;
+    if (minRare) return r < 5 ? 'Mythic' : (r < 18 ? 'Legendary' : (r < 48 ? 'Epic' : 'Rare'));
+    return r < 2.5 ? 'Mythic' : (r < 9 ? 'Legendary' : (r < 24 ? 'Epic' : (r < 50 ? 'Rare' : (r < 78 ? 'Uncommon' : 'Common'))));
+  }
+
+  function openPackModal() {
+    if (state.packs <= 0) return showToast('No packs left! Buy one for 100 ✨ or win battles.');
+    state.packs--; state.stats.packsOpened++;
+    const pulled = [];
+    for (let i = 0; i < 5; i++) {
+      const rarity = rollRarity(i === 4);
+      let pool = CARD_CATALOG.filter(c => c.rarity === rarity);
+      if (!pool.length) pool = CARD_CATALOG.filter(c => c.rarity === 'Rare');
+      const card = pool[Math.floor(Math.random() * pool.length)];
+      pulled.push(card);
+      state.collection[card.id] = (state.collection[card.id] || 0) + 1;
+      state.recentCards.unshift(card.id);
+      if (state.recentCards.length > 30) state.recentCards.pop();
+    }
+    gainXP(25);
+    saveGame(true); checkAchievements(); renderCollectionScreen();
+
+    const stage = document.getElementById('pack-stage');
+    stage.innerHTML = '';
+    stage.classList.remove('pack-shaking');
+    void stage.offsetWidth;
+    stage.classList.add('pack-shaking');
+    sfx.packOpen();
+    spawnParticles(window.innerWidth / 2, window.innerHeight / 2, '#fbbf24', 32);
+
+    const cb = CARD_BACKS.find(b => b.id === state.profile.cardBack) || CARD_BACKS[0];
+    pulled.forEach(card => {
+      const flip = document.createElement('div');
+      flip.className = `flip-card ${card.rarity === 'Mythic' ? 'mythic-pull' : ''}`;
+      flip.innerHTML = `<div class="flip-inner"><div class="flip-front" style="background:${cb.bg};"><div style="font-size:32px;">🌌</div><div style="font-size:11px;font-weight:800;margin-top:8px;color:#fde68a;">TAP TO REVEAL</div></div><div class="flip-back"></div></div>`;
+      flip.querySelector('.flip-back').appendChild(createCardElement(card));
+      flip.addEventListener('click', () => {
+        if (flip.classList.contains('flipped')) return;
+        flip.classList.add('flipped');
+        sfx.flip();
+        if (['Epic', 'Legendary', 'Mythic'].includes(card.rarity)) { spawnConfetti(); sfx.achievement(); }
+      });
+      stage.appendChild(flip);
+    });
+    document.getElementById('modal-pack').classList.add('open');
+  }
+  document.getElementById('btn-open-pack-modal').addEventListener('click', openPackModal);
+  document.getElementById('btn-open-another-pack').addEventListener('click', openPackModal);
+  document.getElementById('btn-flip-all').addEventListener('click', () => document.querySelectorAll('#pack-stage .flip-card').forEach((el, i) => setTimeout(() => el.click(), i * 140)));
+  document.getElementById('close-pack-modal').addEventListener('click', () => document.getElementById('modal-pack').classList.remove('open'));
+  document.getElementById('btn-buy-pack').addEventListener('click', () => {
+    if (state.shards < 100) return showToast('Need 100 ✨ Stardust!');
+    state.shards -= 100; state.packs++; sfx.heal(); saveGame(true); renderCollectionScreen(); showToast('📦 Bought 1 Cosmic Pack!');
+  });
+
+  /* =========================================================================
+     12. CUSTOMIZATION, SETTINGS & HELP
+     ========================================================================= */
+  function applyVisualCustomizations() {
+    document.documentElement.style.setProperty('--atk-color', state.profile.attackColor);
+    const arena = document.getElementById('battle-arena');
+    BATTLE_THEMES.forEach(t => arena.classList.remove('theme-' + t.id));
+    arena.classList.add('theme-' + state.profile.theme);
+    document.body.classList.remove('planet-fx-ringed', 'planet-fx-pulse', 'planet-fx-hologram');
+    if (state.profile.planetEffect !== 'standard') document.body.classList.add('planet-fx-' + state.profile.planetEffect);
+    if (battle.active) document.getElementById('battle-player-name').textContent = `${state.profile.avatar} ${state.profile.name}`;
+  }
+
+  function renderCustomScreen() {
+    document.getElementById('custom-screen-body').innerHTML = `
+      <div class="custom-grid">
+        <div class="custom-card">
+          <h3>👤 Profile &amp; Title</h3>
+          <label>Name <input type="text" id="cust-name" value="${state.profile.name}" maxlength="20" style="width:100%;margin-top:4px;"></label>
+          <label>Title <select id="cust-title" style="width:100%;margin-top:4px;">${TITLES.map(t => `<option ${state.profile.title===t?'selected':''}>${t}</option>`).join('')}</select></label>
+          <label>Banner <select id="cust-banner" style="width:100%;margin-top:4px;">${BANNERS.map(b => `<option ${state.profile.banner===b?'selected':''}>${b}</option>`).join('')}</select></label>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;" id="cust-avatars">${AVATARS.map(av => `<button class="btn btn-sm ${state.profile.avatar===av?'btn-gold':''}" data-av="${av}">${av}</button>`).join('')}</div>
+        </div>
+        <div class="custom-card">
+          <h3>🃏 Card Back &amp; Deck Box</h3>
+          <label>Card Back <select id="cust-cardback" style="width:100%;margin-top:4px;">${CARD_BACKS.map(b => `<option value="${b.id}" ${state.profile.cardBack===b.id?'selected':''}>${b.name}</option>`).join('')}</select></label>
+          <label>Deck Box <select id="cust-deckbox" style="width:100%;margin-top:4px;">${DECK_BOXES.map(d => `<option ${state.profile.deckBox===d?'selected':''}>${d}</option>`).join('')}</select></label>
+        </div>
+        <div class="custom-card">
+          <h3>🌌 Battle Arena &amp; Planet Skins</h3>
+          <label>Battlefield Arena <select id="cust-theme" style="width:100%;margin-top:4px;">${BATTLE_THEMES.map(t => `<option value="${t.id}" ${state.profile.theme===t.id?'selected':''}>${t.name}</option>`).join('')}</select></label>
+          <label>Planet Skin FX <select id="cust-planetfx" style="width:100%;margin-top:4px;">
+            <option value="standard" ${state.profile.planetEffect==='standard'?'selected':''}>Standard Orbit</option>
+            <option value="ringed" ${state.profile.planetEffect==='ringed'?'selected':''}>Ringed Aura</option>
+            <option value="pulse" ${state.profile.planetEffect==='pulse'?'selected':''}>Supernova Pulse</option>
+            <option value="hologram" ${state.profile.planetEffect==='hologram'?'selected':''}>Hologram</option>
+          </select></label>
+        </div>
+        <div class="custom-card">
+          <h3>⚡ Attack &amp; Cursor FX</h3>
+          <label>Attack Beam Color <select id="cust-atkcolor" style="width:100%;margin-top:4px;">${ATTACK_COLORS.map(a => `<option value="${a.id}" ${state.profile.attackColor===a.id?'selected':''}>${a.name}</option>`).join('')}</select></label>
+          <label>Cursor Trail <select id="cust-cursor" style="width:100%;margin-top:4px;">
+            <option value="starlight" ${state.profile.cursorEffect==='starlight'?'selected':''}>Starlight</option>
+            <option value="plasma" ${state.profile.cursorEffect==='plasma'?'selected':''}>Plasma</option>
+            <option value="void" ${state.profile.cursorEffect==='void'?'selected':''}>Void</option>
+            <option value="none" ${state.profile.cursorEffect==='none'?'selected':''}>None</option>
+          </select></label>
+        </div>
+      </div>
+    `;
+    document.getElementById('cust-name').addEventListener('input', e => { state.profile.name = e.target.value || 'Commander'; applyVisualCustomizations(); saveGame(true); });
+    document.querySelectorAll('#cust-avatars button').forEach(b => b.addEventListener('click', () => { state.profile.avatar = b.dataset.av; applyVisualCustomizations(); saveGame(true); renderCustomScreen(); }));
+    [['cust-title', 'title'], ['cust-banner', 'banner'], ['cust-cardback', 'cardBack'], ['cust-deckbox', 'deckBox'], ['cust-theme', 'theme'], ['cust-planetfx', 'planetEffect'], ['cust-atkcolor', 'attackColor'], ['cust-cursor', 'cursorEffect']].forEach(([id, key]) => {
+      document.getElementById(id).addEventListener('change', e => { state.profile[key] = e.target.value; applyVisualCustomizations(); saveGame(true); });
+    });
+  }
+
+  function renderLocalProfilePills() {
+    const wrap = document.getElementById('local-profile-pills');
+    if (!wrap) return;
+    wrap.innerHTML = profileRegistry.profiles.map(p => `
+      <button class="btn btn-sm ${p.id === profileRegistry.activeId ? 'btn-gold' : ''}" data-pid="${p.id}">
+        ${p.id === profileRegistry.activeId ? '✅ ' : '👤 '}${p.name}
+      </button>
+    `).join('');
+    wrap.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+      sfx.click();
+      switchLocalProfile(b.dataset.pid);
+    }));
+  }
+
+  function renderSettingsScreen() {
+    renderLocalProfilePills();
+    document.getElementById('set-music-toggle').checked = state.settings.music;
+    document.getElementById('set-sfx-toggle').checked = state.settings.sfx;
+    document.getElementById('set-mute-toggle').checked = state.settings.mute;
+    document.getElementById('set-music-vol').value = state.settings.musicVolume;
+    document.getElementById('set-vol-val').textContent = state.settings.musicVolume + '%';
+    document.getElementById('set-particles').value = state.settings.particles;
+    document.getElementById('set-battery-toggle').checked = state.settings.batterySaver;
+    document.getElementById('set-shake-toggle').checked = state.settings.shake;
+  }
+  document.getElementById('set-music-toggle').addEventListener('change', e => { state.settings.music = e.target.checked; saveGame(true); });
+  document.getElementById('set-sfx-toggle').addEventListener('change', e => { state.settings.sfx = e.target.checked; saveGame(true); });
+  document.getElementById('set-mute-toggle').addEventListener('change', e => { state.settings.mute = e.target.checked; saveGame(true); });
+  document.getElementById('set-battery-toggle').addEventListener('change', e => { state.settings.batterySaver = e.target.checked; saveGame(true); });
+  document.getElementById('set-shake-toggle').addEventListener('change', e => { state.settings.shake = e.target.checked; saveGame(true); });
+  document.getElementById('set-music-vol').addEventListener('input', e => { state.settings.musicVolume = Number(e.target.value); document.getElementById('set-vol-val').textContent = state.settings.musicVolume + '%'; saveGame(true); });
+  document.getElementById('set-particles').addEventListener('change', e => { state.settings.particles = e.target.value; initStars(); saveGame(true); });
+  document.getElementById('btn-manual-save').addEventListener('click', () => saveGame(false));
+  document.getElementById('btn-add-profile').addEventListener('click', () => {
+    const idx = profileRegistry.profiles.length + 1;
+    const id = 'p_' + Date.now();
+    profileRegistry.profiles.push({ id, name: `Player ${idx}` });
+    switchLocalProfile(id);
+  });
+
+  document.getElementById('btn-rename-profile').addEventListener('click', () => {
+    const prof = profileRegistry.profiles.find(p => p.id === profileRegistry.activeId);
+    if (!prof) return;
+    document.getElementById('generic-modal-title').textContent = '✏️ Rename Local Profile';
+    document.getElementById('generic-modal-body').innerHTML = `
+      <input type="text" id="rename-prof-input" value="${prof.name}" maxlength="20" style="width:100%;margin-bottom:12px;">
+      <button class="btn btn-gold" id="confirm-rename-prof">Save Name</button>
+    `;
+    document.getElementById('confirm-rename-prof').addEventListener('click', () => {
+      const val = document.getElementById('rename-prof-input').value.trim();
+      if (val) {
+        prof.name = val;
+        state.profile.name = val;
+        saveGame(true);
+        renderSettingsScreen();
+        renderMenuBanner();
+      }
+      document.getElementById('modal-generic').classList.remove('open');
+    });
+    document.getElementById('modal-generic').classList.add('open');
+  });
+
+  document.getElementById('btn-del-profile').addEventListener('click', () => {
+    if (profileRegistry.profiles.length <= 1) return showToast('Must keep at least 1 local profile!');
+    const delId = profileRegistry.activeId;
+    try { localStorage.removeItem(`${SAVE_KEY}_${delId}`); } catch (e) {}
+    profileRegistry.profiles = profileRegistry.profiles.filter(p => p.id !== delId);
+    switchLocalProfile(profileRegistry.profiles[0].id);
+  });
+
+  document.getElementById('btn-export-save').addEventListener('click', () => {
+    saveGame(true);
+    const prof = profileRegistry.profiles.find(p => p.id === profileRegistry.activeId);
+    const payload = {
+      game: 'Solar Clash',
+      version: '10.0',
+      exportedAt: new Date().toISOString(),
+      profileName: prof?.name || state.profile.name,
+      saveData: state
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `solar_clash_${(prof?.name || 'save').toLowerCase().replace(/[^a-z0-9]+/g, '_')}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast('📤 Exported save JSON file!');
+  });
+
+  document.getElementById('input-import-save').addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        const saveObj = parsed.saveData || parsed;
+        if (!saveObj || !saveObj.collection || !saveObj.decks) {
+          return showToast('⚠️ Invalid Solar Clash save file.');
+        }
+        applyParsedState(saveObj);
+        saveGame(true);
+        applyVisualCustomizations();
+        renderMenuBanner();
+        renderSettingsScreen();
+        showToast('📥 Save imported successfully!');
+      } catch (err) {
+        showToast('⚠️ Could not parse JSON save file.');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+
+  document.getElementById('btn-reset-save').addEventListener('click', () => {
+    state = createDefaultState();
+    const prof = profileRegistry.profiles.find(p => p.id === profileRegistry.activeId);
+    if (prof) state.profile.name = prof.name;
+    saveGame(true);
+    renderSettingsScreen();
+    showToast('Active profile reset to starter state!');
+  });
+
+  const HELP_TOPICS = [
+    { title: '🪐 Active Planet & 4 Bench Slots', body: 'Each side has 1 Active Planet and 4 Bench Slots. Only the Active Planet can Attack, take direct attacks, and receive Energy cards. Bench planets wait to be switched in or promoted on Knockout.' },
+    { title: '⚡ Energy Attachments & Attack Costs', body: 'Attach 1 Energy card per turn to your Active Planet. Attached Energies remain until Knockout. Each attack requires specific Energy icons.' },
+    { title: '💥 Knockout & Victory Conditions', body: 'When an Active Planet hits 0 HP, it is Knocked Out (+1 KO Point). Choose a replacement from your Bench. If your Bench is empty when your Active Planet is Knocked Out, you lose! Knock out all Enemy Planets to win!' },
+    { title: '🧬 Evolution Rules & Cinematics', body: 'Play Evolution cards (e.g. Asteroid → Dwarf Planet → Planet Core → Earth, or Proto Star → Sun) onto matching Planets to keep damage taken, gain higher Max HP, and unlock stronger attacks.' },
+    { title: '🌙 Moon & ✨ Special Ability Cards', body: 'Moon cards attach to Planets for +HP, +Damage, Healing, or Energy. Maximum 1 Special Ability card per turn for instant effects.' },
+    { title: '🗺️ Campaign, Ranked & Daily Missions', body: 'Clear 105 Campaign stages across 6 Boss Sectors, climb Ranked Season tiers from Cadet to Cosmic Legend, and complete Daily Missions for Stardust & Packs.' }
+  ];
+  function renderHelpModal(q = '') {
+    const query = q.trim().toLowerCase();
+    document.getElementById('help-sections').innerHTML = HELP_TOPICS.filter(t => !query || t.title.toLowerCase().includes(query) || t.body.toLowerCase().includes(query))
+      .map(t => `<div class="custom-card"><h4 style="color:var(--accent-primary);">${t.title}</h4><p style="font-size:13px;color:#cbd5e1;">${t.body}</p></div>`).join('');
+  }
+  const openHelp = () => { sfx.click(); renderHelpModal(); document.getElementById('modal-help').classList.add('open'); };
+  document.getElementById('global-help-btn').addEventListener('click', openHelp);
+  document.getElementById('btn-menu-help').addEventListener('click', openHelp);
+  document.getElementById('close-help-modal').addEventListener('click', () => document.getElementById('modal-help').classList.remove('open'));
+  document.getElementById('help-search').addEventListener('input', e => renderHelpModal(e.target.value));
+
+  /* =========================================================================
+     13. BATTLE ENGINE (ACTIVE + 4 BENCH + CINEMATIC EVOLUTIONS + STRATEGIC AI)
+     ========================================================================= */
+  const battle = { active: false, paused: false, turn: 1, isPlayerTurn: true, mustPromotePlayer: false, switchingMode: false, pendingHandCardIdx: null, difficulty: 'Easy', bossName: 'Cosmic AI', player: null, enemy: null, log: '' };
+
+  function shuffle(arr) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+  function createPlanetInstance(card) {
+    return { cardId: card.id, name: card.name, rarity: card.rarity, hp: card.hp, maxHp: card.hp, damageTaken: 0, energyType: card.energyType, stage: card.stage || 'Base', attacks: card.attacks || [], energies: {}, moons: [], dmgBonus: 0, shield: 0, burn: 0, poison: 0, frozen: 0, palette: card.palette };
+  }
+
+  function buildAIDeck(diff) {
+    const deck = [];
+    const basePlanets = CARD_CATALOG.filter(c => c.category === 'Planet' && (diff === 'Easy' ? ['Common', 'Uncommon'].includes(c.rarity) : diff === 'Medium' ? ['Common', 'Uncommon', 'Rare'].includes(c.rarity) : ['Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic'].includes(c.rarity)));
+    const evos = CARD_CATALOG.filter(c => c.category === 'Evolution'), energies = CARD_CATALOG.filter(c => c.category === 'Energy'), moons = CARD_CATALOG.filter(c => c.category === 'Moon'), specials = CARD_CATALOG.filter(c => c.category === 'Special Ability');
+    for (let i = 0; i < 18; i++) deck.push(basePlanets[i % basePlanets.length].id);
+    for (let i = 0; i < 16; i++) deck.push(energies[i % energies.length].id);
+    for (let i = 0; i < 10; i++) deck.push(moons[i % moons.length].id);
+    for (let i = 0; i < 10; i++) deck.push(specials[i % specials.length].id);
+    for (let i = 0; i < 6; i++) deck.push(evos[i % evos.length].id);
+    return deck;
+  }
+
+  function setupSideInitialBoard(sideObj) {
+    const bIdx = sideObj.hand.findIndex(id => CARD_MAP[id].category === 'Planet');
+    if (bIdx !== -1) sideObj.active = createPlanetInstance(CARD_MAP[sideObj.hand.splice(bIdx, 1)[0]]);
+    else {
+      const dIdx = sideObj.deck.findIndex(id => CARD_MAP[id].category === 'Planet');
+      if (dIdx !== -1) sideObj.active = createPlanetInstance(CARD_MAP[sideObj.deck.splice(dIdx, 1)[0]]);
+    }
+    const sec = sideObj.hand.findIndex(id => CARD_MAP[id].category === 'Planet');
+    if (sec !== -1) sideObj.bench[0] = createPlanetInstance(CARD_MAP[sideObj.hand.splice(sec, 1)[0]]);
+  }
+
+  function startBattle(bossName = null) {
+    let deckIds = [...getActiveDeck().cards];
+    if (deckIds.length < 60) {
+      const st = buildStarterDeckIds();
+      while (deckIds.length < 60) deckIds.push(st[deckIds.length % st.length]);
+    }
+    battle.active = true; battle.paused = false; battle.turn = 1; battle.isPlayerTurn = true;
+    battle.mustPromotePlayer = false; battle.switchingMode = false; battle.pendingHandCardIdx = null;
+    battle.difficulty = selectedDifficulty;
+    battle.bossName = bossName || `Cosmic AI (${selectedDifficulty})`;
+
+    battle.player = { deck: shuffle(deckIds), hand: [], discard: [], active: null, bench: [null, null, null, null], energyAttachedThisTurn: false, specialPlayedThisTurn: false, switchedThisTurn: false, kos: 0 };
+    battle.enemy = { deck: shuffle(buildAIDeck(selectedDifficulty)), hand: [], discard: [], active: null, bench: [null, null, null, null], energyAttachedThisTurn: false, specialPlayedThisTurn: false, switchedThisTurn: false, kos: 0 };
+
+    for (let i = 0; i < 6; i++) { drawCard('player'); drawCard('enemy'); }
+    setupSideInitialBoard(battle.player); setupSideInitialBoard(battle.enemy);
+
+    document.getElementById('enemy-name').textContent = `👾 ${battle.bossName}`;
+    document.getElementById('hud-diff-pill').textContent = activeBattleMode === 'ranked' ? '🏆 Ranked' : (activeBattleMode === 'campaign' ? `🗺️ Stage ${activeCampaignStage}` : `AI: ${selectedDifficulty}`);
+    applyVisualCustomizations();
+    showScreen('battle');
+    setBattleLog('Turn 1 — Main Phase! Attach 1 Energy, deploy Bench, or Attack!');
+    renderBattle();
+  }
+
+  function drawCard(side) {
+    const a = battle[side];
+    if (!a.deck.length || a.hand.length >= 9) return null;
+    const id = a.deck.pop(); a.hand.push(id);
+    if (side === 'player') { updateMissionProgress('draws', 1); sfx.draw(); }
+    return id;
+  }
+  function setBattleLog(msg) { battle.log = msg; document.getElementById('battle-log-strip').textContent = msg; }
+  function hasEnoughEnergy(p, cost) { if (!p || !cost) return false; for (const [k, n] of Object.entries(cost)) if ((p.energies[k] || 0) < n) return false; return true; }
+  function totalEnergies(p) { return Object.values(p.energies).reduce((a, b) => a + b, 0); }
+  function attachEnergyToPlanet(p, k) { p.energies[k] = (p.energies[k] || 0) + 1; }
+
+  function attachMoonToPlanet(p, m) {
+    p.moons.push(m.name);
+    if (m.hpBonus > 0) { p.maxHp += m.hpBonus; p.hp += m.hpBonus; }
+    if (m.dmgBonus > 0) p.dmgBonus += m.dmgBonus;
+    if (m.healAmt > 0) { const b = p.hp; p.hp = Math.min(p.maxHp, p.hp + m.healAmt); p.damageTaken = Math.max(0, p.maxHp - p.hp); state.stats.hpHealed += (p.hp - b); }
+    if (m.energyAccel) attachEnergyToPlanet(p, m.energyAccel);
+  }
+
+  function playEvolutionCinematic(fromName, evoCard) {
+    const ov = document.getElementById('evo-cinematic');
+    document.getElementById('evo-cinematic-art').innerHTML = renderCardArtSVG(evoCard);
+    document.getElementById('evo-cinematic-title').textContent = `${fromName} ➔ ${evoCard.name}!`;
+    ov.classList.add('active');
+    sfx.evolve();
+    spawnParticles(window.innerWidth / 2, window.innerHeight / 2, '#fbbf24', 40);
+    setTimeout(() => ov.classList.remove('active'), 1350);
+  }
+
+  function evolvePlanet(p, evoCard, showCinematic = false) {
+    const oldName = p.name;
+    p.cardId = evoCard.id; p.name = evoCard.name; p.rarity = evoCard.rarity; p.stage = evoCard.stage; p.attacks = evoCard.attacks; p.palette = evoCard.palette;
+    p.maxHp = evoCard.hp + (p.moons.length * 10);
+    p.hp = Math.max(10, p.maxHp - p.damageTaken);
+    p.burn = 0; p.poison = 0; p.frozen = 0;
+    if (showCinematic) playEvolutionCinematic(oldName, evoCard);
+  }
+
+  function handleHandCardClick(handIdx) {
+    if (!battle.active || battle.paused || !battle.isPlayerTurn || battle.mustPromotePlayer) return;
+    const p = battle.player, card = CARD_MAP[p.hand[handIdx]];
+    if (!card) return;
+    battle.switchingMode = false;
+
+    if (card.category === 'Energy') {
+      if (p.energyAttachedThisTurn) return showToast('Limit 1 Energy card per turn!');
+      if (!p.active) return showToast('No Active Planet!');
+      p.hand.splice(handIdx, 1); p.energyAttachedThisTurn = true;
+      attachEnergyToPlanet(p.active, card.energyKey);
+      state.stats.cardsPlayed++; state.stats.typesPlayed.Energy = (state.stats.typesPlayed.Energy || 0) + 1;
+      updateMissionProgress('energies', 1);
+      sfx.playCard(); setBattleLog(`Attached ${card.name} to ${p.active.name}!`); renderBattle(); return;
+    }
+
+    if (card.category === 'Planet') {
+      const empty = p.bench.findIndex(b => b === null);
+      if (!p.active) { p.hand.splice(handIdx, 1); p.active = createPlanetInstance(card); }
+      else if (empty !== -1) { p.hand.splice(handIdx, 1); p.bench[empty] = createPlanetInstance(card); }
+      else return showToast('Bench (4 slots) is full!');
+      state.stats.cardsPlayed++; state.stats.typesPlayed.Planet = (state.stats.typesPlayed.Planet || 0) + 1;
+      sfx.playCard(); setBattleLog(`Deployed ${card.name} to Bench!`); renderBattle(); return;
+    }
+
+    if (card.category === 'Evolution') {
+      const mAct = p.active && p.active.name === card.evolvesFrom;
+      const mBen = p.bench.findIndex(b => b && b.name === card.evolvesFrom);
+      if (!mAct && mBen === -1) return showToast(`Need ${card.evolvesFrom} in play to evolve!`);
+      if (mAct && mBen === -1) {
+        p.hand.splice(handIdx, 1); evolvePlanet(p.active, card, true);
+        state.stats.evolutions++; state.stats.cardsPlayed++; state.stats.typesPlayed.Evolution = (state.stats.typesPlayed.Evolution || 0) + 1;
+        updateMissionProgress('evos', 1);
+        setBattleLog(`🧬 Evolved into ${card.name}!`); renderBattle(); return;
+      }
+      battle.pendingHandCardIdx = handIdx; showToast(`Click ${card.evolvesFrom} to evolve!`); renderBattle(); return;
+    }
+
+    if (card.category === 'Moon') {
+      if (!p.active && !p.bench.some(Boolean)) return showToast('No Planets in play!');
+      if (!p.bench.some(Boolean)) {
+        p.hand.splice(handIdx, 1); attachMoonToPlanet(p.active, card);
+        state.stats.cardsPlayed++; state.stats.typesPlayed.Moon = (state.stats.typesPlayed.Moon || 0) + 1;
+        updateMissionProgress('moons', 1);
+        sfx.heal(); setBattleLog(`🌙 Attached ${card.name} to ${p.active.name}!`); renderBattle(); return;
+      }
+      battle.pendingHandCardIdx = handIdx; showToast(`Click Planet to attach ${card.name}!`); renderBattle(); return;
+    }
+
+    if (card.category === 'Special Ability') {
+      if (p.specialPlayedThisTurn) return showToast('Max 1 Special Ability card per turn!');
+      p.hand.splice(handIdx, 1); p.specialPlayedThisTurn = true; p.discard.push(card.id);
+      executeSpecialAbility('player', card);
+      state.stats.cardsPlayed++; state.stats.typesPlayed['Special Ability'] = (state.stats.typesPlayed['Special Ability'] || 0) + 1;
+      renderBattle(); checkKnockoutsAndVictory();
+    }
+  }
+
+  function executeSpecialAbility(ownerSide, card) {
+    const oppSide = ownerSide === 'player' ? 'enemy' : 'player';
+    const owner = battle[ownerSide], opp = battle[oppSide], k = card.effectKey;
+    if (k === 'solar_flare') { if (opp.active) { dealDamageToActive(oppSide, 35); if (opp.active) opp.active.burn = 2; } sfx.attack(); }
+    else if (k === 'meteor_strike') { if (opp.active) dealDamageToActive(oppSide, 30); sfx.attack(); }
+    else if (k === 'nebula_shield') { if (owner.active) { owner.active.shield += 30; owner.active.hp = Math.min(owner.active.maxHp, owner.active.hp + 20); owner.active.damageTaken = owner.active.maxHp - owner.active.hp; if (ownerSide==='player'){state.stats.shieldGained+=30;state.stats.hpHealed+=20;} } sfx.shield(); }
+    else if (k === 'time_warp') { drawCard(ownerSide); drawCard(ownerSide); if (opp.active) opp.active.frozen = 1; sfx.playCard(); }
+    else if (k === 'black_hole_pull') { const bi = opp.bench.map((b,i)=>b?i:-1).filter(i=>i!==-1); if (bi.length && opp.active) { const pick = bi[Math.floor(Math.random()*bi.length)]; const t = opp.active; opp.active = opp.bench[pick]; opp.bench[pick] = t; } if (opp.active) dealDamageToActive(oppSide, 25); sfx.crit(); }
+    else if (k === 'stellar_recharge') { if (owner.active) attachEnergyToPlanet(owner.active, 'Cosmic'); drawCard(ownerSide); sfx.heal(); }
+    else if (k === 'void_corruption') { if (opp.active) { dealDamageToActive(oppSide, 25); if (opp.active) opp.active.poison = 2; } sfx.attack(); }
+    else if (k === 'supernova') { if (opp.active) dealDamageToActive(oppSide, 55); opp.bench.forEach(b => { if (b) { b.hp = Math.max(10, b.hp - 20); b.damageTaken = b.maxHp - b.hp; } }); sfx.crit(); }
+    else if (k === 'wormhole') { drawCard(ownerSide); drawCard(ownerSide); drawCard(ownerSide); sfx.playCard(); }
+    else if (k === 'cosmic_mend') { if (owner.active) { const b = owner.active.hp; owner.active.hp = Math.min(owner.active.maxHp, owner.active.hp + 40); owner.active.damageTaken = owner.active.maxHp - owner.active.hp; owner.active.burn = 0; owner.active.poison = 0; owner.active.frozen = 0; if (ownerSide==='player') state.stats.hpHealed += (owner.active.hp - b); } sfx.heal(); }
+    setBattleLog(`${ownerSide === 'player' ? 'You' : 'AI'} played ${card.name}!`);
+  }
+
+  function dealDamageToActive(targetSide, rawDmg) {
+    const p = battle[targetSide].active; if (!p) return;
+    let dmg = rawDmg;
+    if (p.shield > 0) { const abs = Math.min(p.shield, dmg); p.shield -= abs; dmg -= abs; }
+    p.hp = Math.max(0, p.hp - dmg); p.damageTaken = p.maxHp - p.hp;
+    if (targetSide === 'enemy') state.stats.damageDealt += rawDmg;
+    const wrap = document.getElementById(`${targetSide}-active-wrap`);
+    floatNumber(wrap, `-${rawDmg}`, '#ef4444');
+    if (wrap) { const r = wrap.getBoundingClientRect(); spawnParticles(r.left + r.width / 2, r.top + r.height / 2, state.profile.attackColor, 20); }
+    triggerShake();
+  }
+
+  function performActiveAttack(attSide, atkIdx) {
+    if (!battle.active || battle.paused) return;
+    const defSide = attSide === 'player' ? 'enemy' : 'player';
+    const attP = battle[attSide].active, defP = battle[defSide].active;
+    if (!attP || !defP) return;
+    if (attP.frozen > 0) { if (attSide === 'player') showToast(`${attP.name} is Frozen!`); return; }
+    const atk = attP.attacks[atkIdx];
+    if (!atk || !hasEnoughEnergy(attP, atk.cost)) return;
+
+    const isCrit = Math.random() < 0.15;
+    let dmg = atk.dmg + attP.dmgBonus;
+    if (isCrit) { dmg = Math.round(dmg * 1.5); if (attSide === 'player') state.stats.crits++; }
+
+    const r1 = document.getElementById(`${attSide}-active-wrap`)?.getBoundingClientRect();
+    const r2 = document.getElementById(`${defSide}-active-wrap`)?.getBoundingClientRect();
+    if (r1 && r2) spawnBeam(r1.left + r1.width / 2, r1.top + r1.height / 2, r2.left + r2.width / 2, r2.top + r2.height / 2, state.profile.attackColor);
+
+    dealDamageToActive(defSide, dmg);
+    if (atk.healSelf) { attP.hp = Math.min(attP.maxHp, attP.hp + atk.healSelf); attP.damageTaken = attP.maxHp - attP.hp; }
+    if (atk.status && battle[defSide].active) {
+      if (atk.status === 'burn') battle[defSide].active.burn = 2;
+      if (atk.status === 'freeze') battle[defSide].active.frozen = 1;
+      if (atk.status === 'poison') battle[defSide].active.poison = 2;
+    }
+    if (isCrit) { sfx.crit(); floatNumber(document.getElementById(`${defSide}-active-wrap`), 'CRIT!', '#ec4899'); }
+    else sfx.attack();
+
+    setBattleLog(`${attP.name} used ${atk.name} for ${dmg} damage!`);
+    renderBattle();
+    const ended = checkKnockoutsAndVictory();
+    if (!ended && attSide === 'player' && !battle.mustPromotePlayer) endPlayerTurn();
+  }
+
+  function checkKnockoutsAndVictory() {
+    if (!battle.active) return true;
+    if (battle.enemy.active && battle.enemy.active.hp <= 0) {
+      const koName = battle.enemy.active.name;
+      battle.enemy.discard.push(battle.enemy.active.cardId);
+      battle.enemy.active = null; battle.player.kos++; state.stats.knockouts++;
+      updateMissionProgress('kos', 1);
+      showToast(`💥 Knocked Out ${koName}! (+1 KO)`);
+      const bc = battle.enemy.bench.map((b, i) => b ? { b, i } : null).filter(Boolean);
+      if (!bc.length) { endBattle(true); return true; }
+      bc.sort((a, b) => (b.b.hp + totalEnergies(b.b) * 20) - (a.b.hp + totalEnergies(a.b) * 20));
+      battle.enemy.active = bc[0].b; battle.enemy.bench[bc[0].i] = null;
+      renderBattle();
+    }
+    if (battle.player.active && battle.player.active.hp <= 0) {
+      const koName = battle.player.active.name;
+      battle.player.discard.push(battle.player.active.cardId);
+      battle.player.active = null; battle.enemy.kos++;
+      if (!battle.player.bench.some(Boolean)) { endBattle(false); return true; }
+      battle.mustPromotePlayer = true;
+      showToast(`💥 ${koName} Knocked Out! Choose a Bench replacement!`);
+      renderBattle();
+    }
+    return false;
+  }
+
+  function resolveTurnStartStatus(side) {
+    const p = battle[side].active; if (!p) return;
+    if (p.burn > 0) { dealDamageToActive(side, 15); p.burn--; }
+    if (p.poison > 0 && battle[side].active) { dealDamageToActive(side, 15); p.poison--; }
+  }
+
+  function endPlayerTurn() {
+    if (!battle.active || !battle.isPlayerTurn || battle.paused || battle.mustPromotePlayer) return;
+    battle.isPlayerTurn = false; battle.switchingMode = false; battle.pendingHandCardIdx = null;
+    if (battle.player.active?.frozen > 0) battle.player.active.frozen--;
+    renderBattle();
+    setTimeout(runAITurn, 650);
+  }
+
+  function runAITurn() {
+    if (!battle.active) return;
+    if (battle.paused) { setTimeout(runAITurn, 400); return; }
+    const ai = battle.enemy;
+    ai.energyAttachedThisTurn = false; ai.specialPlayedThisTurn = false; ai.switchedThisTurn = false;
+    drawCard('enemy'); resolveTurnStartStatus('enemy'); renderBattle();
+    if (checkKnockoutsAndVictory()) return;
+
+    if (battle.difficulty !== 'Easy' && ai.active && ai.active.hp <= 35) {
+      const hi = ai.bench.findIndex(b => b && b.hp >= 65);
+      if (hi !== -1) { const old = ai.active; ai.active = ai.bench[hi]; ai.bench[hi] = old; }
+    }
+    for (let i = ai.hand.length - 1; i >= 0; i--) {
+      const c = CARD_MAP[ai.hand[i]];
+      if (c.category === 'Planet') { const em = ai.bench.findIndex(b => b === null); if (em !== -1) { ai.hand.splice(i, 1); ai.bench[em] = createPlanetInstance(c); } }
+    }
+    if (battle.difficulty !== 'Easy') {
+      for (let i = ai.hand.length - 1; i >= 0; i--) {
+        const c = CARD_MAP[ai.hand[i]];
+        if (c.category === 'Evolution') {
+          if (ai.active && ai.active.name === c.evolvesFrom) { ai.hand.splice(i, 1); evolvePlanet(ai.active, c, false); }
+          else { const bi = ai.bench.findIndex(b => b && b.name === c.evolvesFrom); if (bi !== -1) { ai.hand.splice(i, 1); evolvePlanet(ai.bench[bi], c, false); } }
+        }
+      }
+    }
+    if (ai.active && !ai.energyAttachedThisTurn) {
+      const need = new Set(); ai.active.attacks.forEach(a => Object.keys(a.cost).forEach(k => need.add(k)));
+      let ei = ai.hand.findIndex(id => CARD_MAP[id].category === 'Energy' && need.has(CARD_MAP[id].energyKey));
+      if (ei === -1) ei = ai.hand.findIndex(id => CARD_MAP[id].category === 'Energy');
+      if (ei !== -1) { attachEnergyToPlanet(ai.active, CARD_MAP[ai.hand.splice(ei, 1)[0]].energyKey); ai.energyAttachedThisTurn = true; }
+    }
+    for (let i = ai.hand.length - 1; i >= 0; i--) {
+      if (CARD_MAP[ai.hand[i]].category === 'Moon' && ai.active) attachMoonToPlanet(ai.active, CARD_MAP[ai.hand.splice(i, 1)[0]]);
+    }
+    if (!ai.specialPlayedThisTurn && battle.difficulty !== 'Easy') {
+      const si = ai.hand.findIndex(id => CARD_MAP[id].category === 'Special Ability');
+      if (si !== -1) { const sc = CARD_MAP[ai.hand.splice(si, 1)[0]]; ai.specialPlayedThisTurn = true; ai.discard.push(sc.id); executeSpecialAbility('enemy', sc); if (checkKnockoutsAndVictory()) return; }
+    }
+    renderBattle();
+
+    setTimeout(() => {
+      if (!battle.active) return;
+      if (ai.active && ai.active.frozen === 0) {
+        const usable = ai.active.attacks.map((a, idx) => ({ a, idx })).filter(x => hasEnoughEnergy(ai.active, x.a.cost)).sort((x, y) => y.a.dmg - x.a.dmg);
+        if (usable.length) performActiveAttack('enemy', usable[0].idx);
+        else setBattleLog(`AI's ${ai.active.name} is charging Energy.`);
+      } else if (ai.active && ai.active.frozen > 0) ai.active.frozen--;
+
+      if (!battle.active) return;
+      battle.turn++; battle.isPlayerTurn = true;
+      battle.player.energyAttachedThisTurn = false; battle.player.specialPlayedThisTurn = false; battle.player.switchedThisTurn = false;
+      drawCard('player'); resolveTurnStartStatus('player'); renderBattle();
+      checkKnockoutsAndVictory();
+    }, 580);
+  }
+
+  function endBattle(won) {
+    battle.active = false; state.stats.gamesPlayed++;
+    let rewardShards = 30, rewardPacks = 0, xpGain = 35, trophyDelta = 0;
+
+    if (won) {
+      sfx.victory(); spawnConfetti();
+      state.stats.wins++; state.stats.winStreak++; state.stats.bestStreak = Math.max(state.stats.bestStreak, state.stats.winStreak);
+      if (battle.difficulty === 'Medium') state.stats.mediumWins++;
+      if (battle.difficulty === 'Hard') state.stats.hardWins++;
+      if (battle.difficulty === 'Expert') state.stats.expertWins++;
+      updateMissionProgress('wins', 1);
+
+      rewardShards = { Easy: 70, Medium: 110, Hard: 170, Expert: 260 }[battle.difficulty];
+      rewardPacks = battle.difficulty === 'Easy' ? 1 : 2;
+      xpGain = { Easy: 60, Medium: 90, Hard: 130, Expert: 180 }[battle.difficulty];
+      state.shards += rewardShards; state.packs += rewardPacks;
+
+      if (activeBattleMode === 'campaign' && activeCampaignStage > state.campaign.cleared) state.campaign.cleared = activeCampaignStage;
+      if (activeBattleMode === 'ranked') { trophyDelta = 35; state.ranked.trophies += trophyDelta; state.ranked.bestTrophies = Math.max(state.ranked.bestTrophies, state.ranked.trophies); }
+    } else {
+      sfx.defeat(); state.stats.losses++; state.stats.winStreak = 0; state.shards += rewardShards;
+      if (activeBattleMode === 'ranked') { trophyDelta = -15; state.ranked.trophies = Math.max(0, state.ranked.trophies + trophyDelta); }
+    }
+
+    gainXP(xpGain); saveGame(true); checkAchievements();
+
+    document.getElementById('generic-modal-title').textContent = won ? '🏆 VICTORY!' : '💥 DEFEAT';
+    document.getElementById('generic-modal-body').innerHTML = `
+      <div style="text-align:center;padding:12px;">
+        <div style="font-size:48px;">${won ? '🌟' : '🕳️'}</div>
+        <h2 style="color:${won ? 'var(--accent-gold)' : 'var(--accent-red)'};margin:6px 0;">${won ? `Victory over ${battle.bossName}!` : 'Your Fleet was Knocked Out.'}</h2>
+        <p style="color:var(--text-muted);margin-bottom:14px;">
+          +${xpGain} XP • +${rewardShards} ✨ Stardust ${rewardPacks ? `• +${rewardPacks} 📦 Pack(s)` : ''}
+          ${trophyDelta !== 0 ? `<br>Ranked Trophies: <strong>${trophyDelta > 0 ? '+' : ''}${trophyDelta} 🏆</strong>` : ''}
+        </p>
+        <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+          <button class="btn btn-gold" id="btn-battle-again">⚔️ Play Again</button>
+          <button class="btn btn-primary" id="btn-battle-packs">🌌 Open Packs</button>
+          <button class="btn" id="btn-battle-menu">🏠 Menu</button>
+        </div>
+      </div>
+    `;
+    document.getElementById('btn-battle-again').addEventListener('click', () => { document.getElementById('modal-generic').classList.remove('open'); startBattle(battle.bossName); });
+    document.getElementById('btn-battle-packs').addEventListener('click', () => { document.getElementById('modal-generic').classList.remove('open'); showScreen('collection'); });
+    document.getElementById('btn-battle-menu').addEventListener('click', () => { document.getElementById('modal-generic').classList.remove('open'); showScreen('menu'); });
+    document.getElementById('modal-generic').classList.add('open');
+  }
+
+  function renderActivePlanetCard(planet, side) {
+    const wrap = document.getElementById(`${side}-active-wrap`);
+    if (!planet) { wrap.innerHTML = `<div class="active-planet-card ${side==='enemy'?'enemy-side':''}" style="justify-content:center;align-items:center;color:var(--text-muted);">No Active Planet</div>`; return; }
+    const card = CARD_MAP[planet.cardId];
+    const hpPct = Math.max(0, Math.min(100, (planet.hp / planet.maxHp) * 100));
+    const eBadges = Object.entries(planet.energies).filter(([, n]) => n > 0).map(([k, n]) => `<span class="energy-pill" style="border-color:${ENERGY_TYPES[k].color};">${ENERGY_TYPES[k].icon} ${k} x${n}</span>`).join('') || '<span style="color:var(--text-muted);font-size:10px;">No Energy</span>';
+    const mBadges = planet.moons.map(m => `<span class="energy-pill" style="border-color:#94a3b8;">🌙 ${m}</span>`).join('');
+    const sBadges = [planet.shield > 0 ? `<span class="status-chip" style="color:#38bdf8;">🛡️${planet.shield}</span>` : '', planet.burn > 0 ? `<span class="status-chip" style="color:#fb923c;">🔥Burn</span>` : '', planet.poison > 0 ? `<span class="status-chip" style="color:#c084fc;">☠️Void</span>` : '', planet.frozen > 0 ? `<span class="status-chip" style="color:#93c5fd;">❄️Frozen</span>` : '', planet.dmgBonus > 0 ? `<span class="status-chip" style="color:#fbbf24;">+${planet.dmgBonus}DMG</span>` : ''].filter(Boolean).join('');
+
+    const attacksHTML = planet.attacks.map((atk, idx) => {
+      const canUse = side === 'player' && battle.isPlayerTurn && !battle.mustPromotePlayer && planet.frozen === 0 && hasEnoughEnergy(planet, atk.cost);
+      return `<button class="attack-move-btn" ${side === 'enemy' || !canUse ? 'disabled' : ''} data-atk-idx="${idx}"><div style="display:flex;justify-content:space-between;font-weight:800;font-size:11px;"><span>⚔️ ${atk.name}</span><span style="color:var(--accent-gold);">${atk.dmg + planet.dmgBonus}</span></div><div style="font-size:9.5px;color:#bae6fd;">${formatCostIcons(atk.cost)}</div></button>`;
+    }).join('');
+
+    wrap.innerHTML = `
+      <div class="active-planet-card ${side==='enemy'?'enemy-side':''}" style="border-color:${RARITY_COLORS[planet.rarity]};">
+        <div class="active-planet-art">${renderCardArtSVG(card)}<div style="font-size:9px;color:var(--text-muted);font-weight:700;">${planet.stage} • ${planet.rarity}</div></div>
+        <div class="active-planet-info">
+          <div style="display:flex;justify-content:space-between;align-items:center;"><strong style="font-size:13.5px;">${planet.name}</strong><span style="font-size:11px;font-weight:800;color:#6ee7b7;">${planet.hp}/${planet.maxHp} HP</span></div>
+          <div class="hp-bar-wrap"><div class="hp-bar-fill ${side==='enemy'?'enemy':''}" style="width:${hpPct}%;"></div><div class="hp-bar-text">${planet.hp}/${planet.maxHp} HP</div></div>
+          <div class="attachment-strip">${eBadges} ${mBadges} ${sBadges}</div>
+          <div class="attack-btn-row">${attacksHTML}</div>
+        </div>
+      </div>
+    `;
+    if (side === 'player') {
+      wrap.querySelectorAll('.attack-move-btn').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); performActiveAttack('player', Number(b.dataset.atkIdx)); }));
+      wrap.querySelector('.active-planet-card')?.addEventListener('click', () => { if (battle.pendingHandCardIdx !== null) handlePlanetTargetClick('active', null); });
+    }
+  }
+
+  function handlePlanetTargetClick(zone, benchIdx) {
+    const p = battle.player;
+    if (battle.mustPromotePlayer && zone === 'bench' && p.bench[benchIdx]) {
+      p.active = p.bench[benchIdx]; p.bench[benchIdx] = null; battle.mustPromotePlayer = false;
+      sfx.playCard(); setBattleLog(`Promoted ${p.active.name}!`); renderBattle(); return;
+    }
+    if (battle.switchingMode && zone === 'bench' && p.bench[benchIdx]) {
+      const old = p.active; p.active = p.bench[benchIdx]; p.bench[benchIdx] = old; battle.switchingMode = false; p.switchedThisTurn = true;
+      sfx.playCard(); setBattleLog(`Switched to ${p.active.name}!`); renderBattle(); return;
+    }
+    if (battle.pendingHandCardIdx !== null) {
+      const target = zone === 'active' ? p.active : p.bench[benchIdx]; if (!target) return;
+      const card = CARD_MAP[p.hand[battle.pendingHandCardIdx]]; if (!card) { battle.pendingHandCardIdx = null; return; }
+      if (card.category === 'Moon') {
+        p.hand.splice(battle.pendingHandCardIdx, 1); battle.pendingHandCardIdx = null;
+        attachMoonToPlanet(target, card); state.stats.cardsPlayed++; state.stats.typesPlayed.Moon = (state.stats.typesPlayed.Moon || 0) + 1;
+        updateMissionProgress('moons', 1); sfx.heal(); setBattleLog(`🌙 Attached ${card.name} to ${target.name}!`); renderBattle();
+      } else if (card.category === 'Evolution') {
+        if (target.name !== card.evolvesFrom) return showToast(`Select ${card.evolvesFrom} to evolve!`);
+        p.hand.splice(battle.pendingHandCardIdx, 1); battle.pendingHandCardIdx = null;
+        evolvePlanet(target, card, true); state.stats.evolutions++; state.stats.cardsPlayed++; state.stats.typesPlayed.Evolution = (state.stats.typesPlayed.Evolution || 0) + 1;
+        updateMissionProgress('evos', 1); setBattleLog(`🧬 Evolved into ${card.name}!`); renderBattle();
+      }
+    }
+  }
+
+  function renderBattle() {
+    const p = battle.player, e = battle.enemy;
+    document.getElementById('hud-turn-label').textContent = `Turn ${battle.turn} — ${battle.isPlayerTurn ? 'Your Turn' : 'AI Turn...'}`;
+    document.getElementById('hud-ko-pill').textContent = `KOs: ${p.kos} | ${e.kos}`;
+    document.getElementById('hud-deckbox-pill').textContent = `${state.profile.deckBox}: ${p.deck.length}`;
+    document.getElementById('enemy-discard-pill').textContent = `Discard: ${e.discard.length} | Deck: ${e.deck.length}`;
+    document.getElementById('player-discard-pill').textContent = `Discard: ${p.discard.length} | Hand: ${p.hand.length}`;
+    document.getElementById('battle-phase-badge').textContent = battle.mustPromotePlayer ? 'Choose Replacement!' : (battle.isPlayerTurn ? 'Main / Battle Phase' : 'Enemy Phase');
+    document.getElementById('battle-turn-flags').textContent = `Energy: ${p.energyAttachedThisTurn ? '1/1 ✓' : '0/1'} | Special: ${p.specialPlayedThisTurn ? '1/1 ✓' : '0/1'}`;
+
+    renderActivePlanetCard(p.active, 'player'); renderActivePlanetCard(e.active, 'enemy');
+
+    ['enemy', 'player'].forEach(side => {
+      const row = document.getElementById(`${side}-bench`); row.innerHTML = '';
+      battle[side].bench.forEach((planet, idx) => {
+        const slot = document.createElement('div');
+        slot.className = 'bench-slot' + (planet ? ' occupied' : '');
+        if (side === 'player' && planet && (battle.mustPromotePlayer || battle.switchingMode || battle.pendingHandCardIdx !== null)) slot.classList.add('highlight-target');
+        if (planet) {
+          slot.style.borderColor = RARITY_COLORS[planet.rarity];
+          slot.innerHTML = `<div style="display:flex;justify-content:space-between;font-weight:800;font-size:11px;"><span>${planet.name}</span><span style="color:#6ee7b7;">${planet.hp}/${planet.maxHp}</span></div><div style="font-size:9.5px;color:var(--text-muted);">⚡ ${totalEnergies(planet)} | 🌙 ${planet.moons.length}</div>`;
+          if (side === 'player') slot.addEventListener('click', () => handlePlanetTargetClick('bench', idx));
+        } else slot.innerHTML = `<span style="color:rgba(148,163,184,0.4);">Bench ${idx + 1}</span>`;
+        row.appendChild(slot);
+      });
+    });
+
+    const handEl = document.getElementById('player-hand'); handEl.innerHTML = '';
+    p.hand.forEach((id, idx) => {
+      const el = createCardElement(CARD_MAP[id], { compact: true, onClick: () => handleHandCardClick(idx) });
+      if (battle.pendingHandCardIdx === idx) { el.style.boxShadow = '0 0 22px var(--accent-gold)'; el.style.transform = 'translateY(-8px)'; }
+      handEl.appendChild(el);
+    });
+  }
+
+  document.getElementById('btn-switch-planet').addEventListener('click', () => {
+    if (!battle.active || !battle.isPlayerTurn || battle.paused || battle.mustPromotePlayer) return;
+    if (battle.player.switchedThisTurn) return showToast('Already switched this turn!');
+    if (!battle.player.bench.some(Boolean)) return showToast('No Bench Planets!');
+    battle.switchingMode = !battle.switchingMode; battle.pendingHandCardIdx = null; sfx.click();
+    if (battle.switchingMode) showToast('Click a Bench Planet to switch!');
+    renderBattle();
+  });
+  document.getElementById('btn-action-endturn').addEventListener('click', endPlayerTurn);
+
+  /* =========================================================================
+     14. NAVIGATION, BATTLE HUD & TV CONTROLLER SUPPORT
+     ========================================================================= */
+  document.getElementById('btn-menu-play').addEventListener('click', () => { sfx.click(); activeBattleMode = 'quick'; showScreen('setup'); });
+  document.getElementById('btn-menu-campaign').addEventListener('click', () => { sfx.click(); showScreen('campaign'); });
+  document.getElementById('btn-menu-ranked').addEventListener('click', () => { sfx.click(); showScreen('ranked'); });
+  document.getElementById('btn-menu-deck').addEventListener('click', () => { sfx.click(); showScreen('deck'); });
+  document.getElementById('btn-menu-collection').addEventListener('click', () => { sfx.click(); showScreen('collection'); });
+  document.getElementById('btn-menu-missions').addEventListener('click', () => { sfx.click(); showScreen('missions'); });
+  document.getElementById('btn-menu-profile').addEventListener('click', () => { sfx.click(); showScreen('profile'); });
+  document.getElementById('btn-menu-custom').addEventListener('click', () => { sfx.click(); customReturnScreen = 'menu'; showScreen('custom'); });
+  document.getElementById('btn-menu-settings').addEventListener('click', () => { sfx.click(); showScreen('settings'); });
+  document.getElementById('btn-menu-credits').addEventListener('click', () => { sfx.click(); showScreen('credits'); });
+
+  document.getElementById('btn-setup-back').addEventListener('click', () => showScreen('menu'));
+  document.getElementById('btn-setup-custom').addEventListener('click', () => { customReturnScreen = 'setup'; showScreen('custom'); });
+  document.getElementById('btn-setup-deck').addEventListener('click', () => showScreen('deck'));
+  document.getElementById('btn-start-battle').addEventListener('click', () => { activeBattleMode = 'quick'; startBattle(); });
+
+  document.getElementById('btn-camp-back').addEventListener('click', () => showScreen('menu'));
+  document.getElementById('btn-ranked-back').addEventListener('click', () => showScreen('menu'));
+  document.getElementById('btn-missions-back').addEventListener('click', () => showScreen('menu'));
+  document.getElementById('btn-profile-back').addEventListener('click', () => showScreen('menu'));
+  document.getElementById('btn-deck-back').addEventListener('click', () => showScreen('menu'));
+  document.getElementById('btn-col-back').addEventListener('click', () => showScreen(battle.active ? 'battle' : 'menu'));
+  document.getElementById('btn-custom-back').addEventListener('click', () => showScreen(customReturnScreen));
+  document.getElementById('btn-settings-back').addEventListener('click', () => showScreen(battle.active ? 'battle' : 'menu'));
+  document.getElementById('btn-credits-back').addEventListener('click', () => showScreen('menu'));
+
+  // Battle HUD
+  document.getElementById('hud-btn-emote').addEventListener('click', () => {
+    document.getElementById('generic-modal-title').textContent = '💬 Send Cosmic Emote';
+    document.getElementById('generic-modal-body').innerHTML = `<div style="display:flex;gap:8px;flex-wrap:wrap;">${EMOTES.map(em => `<button class="btn" data-em="${em}">${em}</button>`).join('')}</div>`;
+    document.getElementById('generic-modal-body').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+      floatNumber(document.getElementById('player-active-wrap'), b.dataset.em, '#38bdf8');
+      document.getElementById('modal-generic').classList.remove('open');
+    }));
+    document.getElementById('modal-generic').classList.add('open');
+  });
+  document.getElementById('hud-btn-theme').addEventListener('click', () => {
+    const idx = BATTLE_THEMES.findIndex(t => t.id === state.profile.theme);
+    const next = BATTLE_THEMES[(idx + 1) % BATTLE_THEMES.length];
+    state.profile.theme = next.id;
+    applyVisualCustomizations(); saveGame(true);
+    showToast(`🌌 Arena shifted to ${next.name}!`);
+  });
+  document.getElementById('hud-btn-deck').addEventListener('click', () => {
+    document.getElementById('generic-modal-title').textContent = `🃏 Deck (${battle.player.deck.length})`;
+    document.getElementById('generic-modal-body').innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;">${battle.player.deck.slice(0, 30).map(id => `<div class="deck-row">${CARD_MAP[id].name}</div>`).join('')}</div>`;
+    document.getElementById('modal-generic').classList.add('open');
+  });
+  document.getElementById('hud-btn-col').addEventListener('click', () => showScreen('collection'));
+  document.getElementById('hud-btn-custom').addEventListener('click', () => { customReturnScreen = 'battle'; showScreen('custom'); });
+  document.getElementById('hud-btn-settings').addEventListener('click', () => showScreen('settings'));
+  document.getElementById('hud-btn-save').addEventListener('click', () => saveGame(false));
+  document.getElementById('hud-btn-pause').addEventListener('click', () => {
+    battle.paused = !battle.paused;
+    document.getElementById('hud-btn-pause').textContent = battle.paused ? '▶️' : '⏸️';
+    showToast(battle.paused ? '⏸️ Paused' : '▶️ Resumed');
+  });
+  document.getElementById('hud-btn-menu').addEventListener('click', () => {
+    battle.active = false; showScreen('menu');
+  });
+  document.getElementById('close-generic-modal').addEventListener('click', () => document.getElementById('modal-generic').classList.remove('open'));
+
+  // TV / Keyboard D-Pad Controller Support
+  window.addEventListener('keydown', (e) => {
+    if (!['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].includes(e.key)) return;
+    const focusables = [...document.querySelectorAll('.screen.active button:not(:disabled), .screen.active .card, .screen.active .bench-slot.occupied')];
+    if (!focusables.length) return;
+    const idx = focusables.indexOf(document.activeElement);
+    const next = (e.key === 'ArrowRight' || e.key === 'ArrowDown') ? (idx + 1) % focusables.length : (idx - 1 + focusables.length) % focusables.length;
+    focusables[next]?.focus();
+  });
+
+  /* =========================================================================
+     15. BOOTSTRAP
+     ========================================================================= */
+  window.addEventListener('resize', resizeCanvases);
+  window.onload = () => {
+    loadSave();
+    resizeCanvases();
+    applyVisualCustomizations();
+    renderMenuBanner();
+    checkAchievements();
+    requestAnimationFrame(animateLoop);
+  };
+})();
+</script>
+</body>
+</html>
